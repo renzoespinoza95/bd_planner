@@ -414,9 +414,9 @@ Flight::route('POST /tipo_pmt/eliminar', function() {
   Flight::json(['status'=>'ok']);
 });
 
-
 Flight::route('POST /tipo_pmt/crear', function() {
-  $desc = trim($_POST['descripcion'] ?? '');
+  $data = Flight::request()->data;   // 👈 aquí está el JSON
+  $desc = trim((string)($data->descripcion ?? ''));
 
   if ($desc === '') {
     Flight::json(['status'=>'error','msg'=>'Descripción requerida'], 400);
@@ -429,6 +429,7 @@ Flight::route('POST /tipo_pmt/crear', function() {
 
   Flight::json([
     'status'   => 'ok',
-    'insertId'=> DB::insertId()
+    'insertId' => DB::insertId()
   ]);
 });
+
