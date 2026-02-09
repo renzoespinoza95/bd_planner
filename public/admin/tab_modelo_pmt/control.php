@@ -373,3 +373,62 @@ Flight::route('POST /modelo_pmt/foto', function () {
     }
 });
 
+Flight::route('GET /tipo_pmt/listar', function() {
+  DB::query("SET NAMES 'utf8mb4'");
+  Flight::json(DB::query("SELECT * FROM tipo_pmt ORDER BY tipo_pmt_id DESC"));
+});
+
+Flight::route('POST /tipo_pmt/editar', function() {
+  $id = intval($_POST['tipo_pmt_id'] ?? 0);
+  $desc = trim($_POST['descripcion'] ?? '');
+
+  if ($id <= 0 || $desc === '') {
+    Flight::json(['status'=>'error','msg'=>'Datos inválidos'], 400);
+    return;
+  }
+
+  DB::update('tipo_pmt', ['descripcion'=>$desc], "tipo_pmt_id=%i", $id);
+  Flight::json(['status'=>'ok']);
+});
+
+
+Flight::route('POST /tipo_pmt/eliminar', function() {
+  $data = Flight::request()->data->getData();
+  $id = intval($data['tipo_pmt_id'] ?? 0);
+
+  if ($id <= 0) {
+    Flight::json(['status'=>'error','msg'=>'ID inválido'], 400);
+    return;
+  }
+
+  // Protección: si está en uso
+  $uso = DB::queryFirstField(
+    "SELECT COUNT(*) FROM modelo_pmt WHERE tipo_pmt_id=%i", $id
+  );
+  if ($uso > 0) {
+    Flight::json(['status'=>'error','msg'=>'Tipo en uso, no se puede eliminar'], 409);
+    return;
+  }
+
+  DB::delete('tipo_pmt', "tipo_pmt_id=%i", $id);
+  Flight::json(['status'=>'ok']);
+});
+
+
+Flight::route('POST /tipo_pmt/crear', function() {
+  $desc = trim($_POST['descripcion'] ?? '');
+
+  if ($desc === '') {
+    Flight::json(['status'=>'error','msg'=>'Descripción requerida'], 400);
+    return;
+  }
+
+  DB::insert('tipo_pmt', [
+    'descripcion' => $desc
+  ]);
+
+  Flight::json([
+    'status'   => 'ok',
+    'insertId'=> DB::insertId()
+  ]);
+});

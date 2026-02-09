@@ -123,10 +123,14 @@ function generarSlots(): array {
 function esRutina(string $hi): bool
 {
     // rangos [inicio, fin) en ‘Hi’
+    /*
     $rangos = [
         ['2100','2400'],
         ['0000','0100']
     ];
+    */
+
+    $rangos = [];
 
     foreach ($rangos as [$ini,$fin]) {
         if ($hi >= $ini && $hi < $fin) {

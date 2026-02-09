@@ -21,6 +21,11 @@
       <button class="btn btn-success" @click="abrirModalCrear">
         <i class="icon-plus icon-white"></i> Nuevo Modelo
       </button>
+
+      <button class="btn btn-info" @click="abrirModalTipos">
+        <i class="icon-list icon-white"></i> Tipos
+      </button>
+
     </div>
 
     <table id="tablaModeloPmt" class="table table-bordered table-striped">
@@ -97,11 +102,14 @@
         
 
         <p><strong>Prompt:</strong></p>
-        <div class="well" v-html="detalle.prompt"></div>
+        <div class="well" v-html="detalle.prompt" ref="promptDetalle">></div>
       </div>
-      <div class="modal-footer">
-        <button class="btn" data-dismiss="modal">Cerrar</button>
-      </div>
+        <div class="modal-footer">
+          <button class="btn btn-info" @click="copiarPromptDetalle">
+            <i class="fa fa-copy"></i> Copiar
+          </button>
+          <button class="btn" data-dismiss="modal">Cerrar</button>
+        </div>
     </div>
 
     <!-- Modal Crear -->
@@ -232,6 +240,77 @@
       </div>
     </div>
 
+    <div id="modalTiposPmt" class="modal hide fade fullscreen">
+      <div class="modal-header">
+        <h3>Tipos PMT</h3>
+      </div>
+
+      <div class="modal-body">
+        <table id="tablaTiposPmt" class="table table-bordered table-striped">
+          <thead>
+            <tr>
+              <th style="width:80px;">ID</th>
+              <th>Descripción</th>
+              <th style="width:140px;">Acciones</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-success" @click="abrirCrearTipo">
+          <i class="icon-plus icon-white"></i> Agregar
+        </button>
+        <button class="btn" data-dismiss="modal">Cerrar</button>
+      </div>
+
+    </div>
+
+    <div id="modalEditarTipoPmt" class="modal hide fade">
+      <div class="modal-header">
+        <h3>Editar Tipo PMT</h3>
+      </div>
+
+      <div class="modal-body">
+        <div class="control-group">
+          <label>ID</label>
+          <input class="input-small" :value="tipoForm.tipo_pmt_id" disabled>
+        </div>
+
+        <div class="control-group">
+          <label>Descripción</label>
+          <input class="input-xlarge" v-model.trim="tipoForm.descripcion">
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-primary" @click="guardarTipo">Guardar</button>
+        <button class="btn" data-dismiss="modal">Cancelar</button>
+      </div>
+    </div>
+
+    <div id="modalCrearTipoPmt" class="modal hide fade">
+        <div class="modal-header">
+          <h3>Nuevo Tipo PMT</h3>
+        </div>
+
+        <div class="modal-body">
+          <div class="control-group">
+            <label>Descripción</label>
+            <input class="input-xlarge" v-model.trim="tipoNuevo.descripcion">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-primary" @click="guardarTipoNuevo">Guardar</button>
+          <button class="btn" data-dismiss="modal">Cancelar</button>
+        </div>
+      </div>
+
+
+
+
 
   </div>
 </div>
@@ -244,6 +323,10 @@ const appModeloPmt = new Vue({
   el: '#appModeloPmt',
   data: {
     apphost: apphost,
+    tipos: [],
+    tipoNuevo: { descripcion: '' },
+    dtTipos: null,
+    tipoForm: { tipo_pmt_id: 0, descripcion: '' },
     modelos: [],
     tipoOptions: [],
     dt: null,
@@ -367,13 +450,14 @@ const appModeloPmt = new Vue({
 
   
               this.dt.row.add([
-                m.modelo_pmt_id,
-                thumb,
-                descLink,
-                this.esc(m.desc01),
-                this.esc(m.desc02),                
-                actions
+                m.modelo_pmt_id,                  // ID
+                thumb,                            // Img
+                this.esc(m.tipo_desc || '-'),     // ✅ TIPO
+                descLink,                         // Desc 01 (link)
+                this.esc(m.desc02),               // Desc 02
+                actions                           // Acciones
               ]);
+
             });
             this.dt.draw(false);
           });
@@ -631,7 +715,6 @@ const appModeloPmt = new Vue({
         this.nuevo.foto_info = '';
       },
 
-
       destroySn (tipo) {
         try {
           if (tipo==='crear') {
@@ -766,6 +849,17 @@ const appModeloPmt = new Vue({
       const tipoId = this.getTipoId(this.nuevo.tipo_pmt_id);
       if (!tipoId) return apprise('Seleccione un Tipo PMT');
 
+      // 👇 DEBUG PAYLOAD (solo campos simples + v-select)
+      const debugPayload = {
+        desc01: this.nuevo.desc01,
+        desc02: this.nuevo.desc02,
+        tipo_pmt_id: tipoId
+      };
+
+      console.group('📦 Payload crear modelo');
+      console.log(debugPayload);
+      console.groupEnd();
+
       $.blockUI({ message:'<h4>Creando modelo…</h4>', css:{border:'none',padding:'15px',background:'#000',opacity:.6,color:'#fff'} });
 
       const fd = new FormData();
@@ -784,6 +878,59 @@ const appModeloPmt = new Vue({
         .then(() => { $('#modalCrearModelo').modal('hide'); })
         .finally(() => { $.unblockUI(); this.unbindFotoPegaCrear(); this.destroySn('crear'); this.listar(); });
     },
+
+    copiarPromptDetalle() {
+      const el = this.$refs.promptDetalle;
+
+      if (!el) {
+        return apprise('No se pudo acceder al contenido');
+      }
+
+      // Texto visible (sin HTML)
+      const text = el.innerText || el.textContent || '';
+
+      if (!text.trim()) {
+        return apprise('No hay contenido para copiar');
+      }
+
+      // Método moderno
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => {
+            apprise('📋 Prompt copiado al portapapeles');
+          })
+          .catch(() => {
+            this._copiarFallback(text);
+          });
+      } else {
+        // Fallback viejo
+        this._copiarFallback(text);
+      }
+    },
+
+    _copiarFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+
+      ta.focus();
+      ta.select();
+
+      try {
+        document.execCommand('copy');
+        apprise('📋 Prompt copiado al portapapeles');
+      } catch (e) {
+        apprise('No se pudo copiar el contenido');
+      }
+
+      document.body.removeChild(ta);
+    },
+
+
+
 
     /* ==================== Editar ======================= */
     abrirModalEditar (m) {
@@ -888,6 +1035,112 @@ const appModeloPmt = new Vue({
         if (tipo==='editar' && $('#snEditar').data('summernote'))   $('#snEditar').summernote('destroy');
       } catch(e){}
     },
+
+    abrirModalTipos() {
+      $('#modalTiposPmt')
+        .off('shown')
+        .on('shown', () => this.listarTipos());
+      $('#modalTiposPmt').modal('show');
+    },
+
+    listarTipos() {
+      axios.get(`${this.apphost}/tipo_pmt/listar`)
+        .then(r => {
+          this.tipos = r.data || [];
+
+          if (this.dtTipos) {
+            this.dtTipos.clear().destroy();
+            this.dtTipos = null;
+          }
+
+          this.$nextTick(() => {
+            this.dtTipos = $('#tablaTiposPmt').DataTable({
+              dom: 'frtip',
+              order: [[0, 'desc']]
+            });
+
+            this.tipos.forEach(t => {
+              this.dtTipos.row.add([
+                t.tipo_pmt_id,
+                this.esc(t.descripcion),
+                `
+                <div class="btn-group">
+                  <button class="btn btn-mini btn-primary dropdown-toggle" data-toggle="dropdown">
+                    Opciones <span class="caret"></span>
+                  </button>
+                  <ul class="dropdown-menu">
+                    <li><a href="#" class="editar-tipo" data-id="${t.tipo_pmt_id}">Editar</a></li>
+                    <li><a href="#" class="eliminar-tipo" data-id="${t.tipo_pmt_id}">Eliminar</a></li>
+                  </ul>
+                </div>
+                `
+              ]);
+            });
+
+            this.dtTipos.draw(false);
+
+            const self = this;
+            $('#tablaTiposPmt tbody')
+              .off()
+              .on('click', 'a.editar-tipo', function(e){
+                e.preventDefault();
+                const id = $(this).data('id');
+                const it = self.tipos.find(x => x.tipo_pmt_id == id);
+                if (it) self.abrirEditarTipo(it);
+              })
+              .on('click', 'a.eliminar-tipo', function(e){
+                e.preventDefault();
+                const id = $(this).data('id');
+                const it = self.tipos.find(x => x.tipo_pmt_id == id);
+                if (it) self.eliminarTipo(it);
+              });
+          });
+        });
+    },
+
+    abrirEditarTipo(t) {
+      this.tipoForm = { ...t };
+      $('#modalTiposPmt').modal('hide');
+      $('#modalEditarTipoPmt').modal('show');
+    },
+
+    guardarTipo() {
+      axios.post(`${this.apphost}/tipo_pmt/editar`, this.tipoForm)
+        .then(() => {
+          $('#modalEditarTipoPmt').modal('hide');
+          this.abrirModalTipos();
+          this.cargarTipos(); // refresca v-select
+        });
+    },
+
+    eliminarTipo(t) {
+      apprise(`¿Eliminar el tipo <b>${t.descripcion}</b>?`, {confirm:true}, ok=>{
+        if (!ok) return;
+        axios.post(`${this.apphost}/tipo_pmt/eliminar`, { tipo_pmt_id: t.tipo_pmt_id })
+          .then(() => {
+            this.listarTipos();
+            this.cargarTipos();
+          });
+      });
+    },
+    abrirCrearTipo() {
+      this.tipoNuevo = { descripcion: '' };
+      $('#modalTiposPmt').modal('hide');
+      $('#modalCrearTipoPmt').modal('show');
+    },
+
+    guardarTipoNuevo() {
+      if (!this.tipoNuevo.descripcion.trim()) {
+        return apprise('La descripción es obligatoria');
+      }
+
+      axios.post(`${this.apphost}/tipo_pmt/crear`, this.tipoNuevo)
+        .then(() => {
+          $('#modalCrearTipoPmt').modal('hide');
+          this.abrirModalTipos();   // 🔁 vuelve al modal anterior
+          this.cargarTipos();       // refresca v-select
+        });
+    }
   },
   mounted() {
     this.cargarTipos();
