@@ -213,61 +213,71 @@ Flight::route('GET /modelo_pmt/listar', function() {
 // EDITAR (multipart)
 Flight::route('POST /modelo_pmt/editar', function() {
     DB::query("SET NAMES 'utf8mb4' COLLATE 'utf8mb4_unicode_ci'");
-    
+
     try {
         $id          = intval($_POST['modelo_pmt_id'] ?? 0);
         $desc01      = trim((string)($_POST['desc01'] ?? ''));
-        $desc02      = trim((string)($_POST['desc02'] ?? ''));
         $tipo_pmt_id = intval($_POST['tipo_pmt_id'] ?? 0);
-        $prompt      = (string)($_POST['prompt'] ?? '');
-        $borrar_img  = intval($_POST['borrar_img'] ?? 0);
+        $prompt_raw  = (string)($_POST['prompt'] ?? '');
 
         if ($id <= 0 || $desc01 === '' || $tipo_pmt_id <= 0) {
-            Flight::json(['status'=>'error','msg'=>'Datos inválidos'], 400);
+            Flight::json([
+                'status' => 'error',
+                'msg'    => 'Datos inválidos',
+                'debug'  => compact('id','desc01','tipo_pmt_id')
+            ], 400);
             return;
         }
 
-        $curr = DB::queryFirstRow("SELECT img FROM modelo_pmt WHERE modelo_pmt_id=%i", $id);
-        if (!$curr) {
+        // 📌 Obtener estado actual
+        $antes = DB::queryFirstRow("
+            SELECT desc01, tipo_pmt_id, prompt
+            FROM modelo_pmt
+            WHERE modelo_pmt_id = %i
+        ", $id);
+
+        if (!$antes) {
             Flight::json(['status'=>'error','msg'=>'Registro no encontrado'], 404);
             return;
         }
-        $old_img = $curr['img'];
-        $new_img = $old_img;
 
-        // ¿Nueva imagen?
-        if (!empty($_FILES['img']) && $_FILES['img']['error'] === UPLOAD_ERR_OK) {
-            $ext     = strtolower(pathinfo($_FILES['img']['name'], PATHINFO_EXTENSION));
-            $nameNew = uniqid('modelo_', true) . '.' . $ext;
+        // ✅ ESCAPAR PROMPT PARA GUARDAR CÓDIGO
+        $prompt_guardar = $prompt_raw;
 
-            procesarImagenModelo($_FILES['img'], $nameNew);
-            // Borrar antigua si existía y es distinta
-            if ($old_img && $old_img !== $nameNew) {
-                mpmt_delete_full($old_img);
-            }
-            $new_img = $nameNew;
-
-        } elseif ($borrar_img === 1 && $old_img) {
-            mpmt_delete_full($old_img);
-            $new_img = null;
-        }
-
+        // 📌 UPDATE (sin img, sin desc02)
         DB::update('modelo_pmt', [
             'desc01'      => $desc01,
-            'desc02'      => $desc02,
-            'prompt'      => $prompt,
-            'img'         => $new_img, // solo filename
-            'tipo_pmt_id' => $tipo_pmt_id
+            'tipo_pmt_id' => $tipo_pmt_id,
+            'prompt'      => $prompt_guardar
         ], "modelo_pmt_id=%i", $id);
 
+        $rows = DB::affectedRows();
+
         Flight::json([
-            'status'=>'ok',
-            'img_url'=> $new_img ? vari('PICS_MODELO_FULL').'/'.$new_img : null
+            'status' => 'ok',
+            'msg'    => 'Modelo actualizado',
+            'debug'  => [
+                'modelo_pmt_id' => $id,
+                'antes' => [
+                    'desc01'      => $antes['desc01'],
+                    'tipo_pmt_id' => $antes['tipo_pmt_id']
+                ],
+                'despues' => [
+                    'desc01'      => $desc01,
+                    'tipo_pmt_id' => $tipo_pmt_id
+                ],
+                'prompt_escapado' => true,
+                'rows_affected'   => $rows
+            ]
         ]);
     } catch (Exception $e) {
-        Flight::json(['status'=>'error','msg'=>$e->getMessage()], 500);
+        Flight::json([
+            'status' => 'error',
+            'msg'    => $e->getMessage()
+        ], 500);
     }
 });
+
 
 
 // ELIMINAR (borra archivo si existe)
@@ -306,14 +316,17 @@ Flight::route('GET /modelo_pmt/detalle/@id', function ($id) {
     $row = DB::queryFirstRow("
         SELECT
             m.*,
+            t.descripcion AS tipo_pmt_desc,
             CASE
               WHEN m.img IS NULL OR m.img = ''
                 THEN NULL
               ELSE CONCAT(%s, '/', m.img)
             END AS img_url
         FROM modelo_pmt m
+        LEFT JOIN tipo_pmt t ON t.tipo_pmt_id = m.tipo_pmt_id
         WHERE m.modelo_pmt_id = %i
     ", $base, (int)$id);
+
 
     Flight::json($row);
 });

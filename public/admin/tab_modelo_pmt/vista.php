@@ -33,10 +33,9 @@
         <tr>
           <th style="width:70px;">ID</th>
           <th>Img</th>
-          <th>TIPO</th>
-          <th>Desc 01</th>
-          <th>Desc 02</th>          
-          <th style="width:140px;">Acciones</th>
+          <th style="width:70px;">TIPO</th>
+          <th style="width:200px;">Desc 01</th>     
+          <th style="width:70px;">Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -62,7 +61,6 @@
               {{ m.desc01 }}
             </a>
           </td>
-          <td>{{ m.desc02 }}</td>
           <td>{{ m.tipo_desc || '-' }}</td>
           <td>
             <div class="btn-group">
@@ -146,13 +144,6 @@
         </div>
 
         <div class="control-group">
-          <label class="control-label">Desc 02</label>
-          <div class="controls">
-            <input v-model.trim="nuevo.desc02" class="input-xxlarge" placeholder="Descripción secundaria (opcional)">
-          </div>
-        </div>
-
-        <div class="control-group">
           <label class="control-label">Prompt</label>
           <div class="controls">
             <div id="snCrear" class="sn-editor"></div>
@@ -172,47 +163,48 @@
       <div class="modal-header"><h3>Editar Modelo</h3></div>
       <div class="modal-body">
 
-        <div class="control-group">
-          <label class="control-label">ID</label>
-          <div class="controls">
-            <input :value="form.modelo_pmt_id" class="input-small" disabled>
-          </div>
+        <div class="row-fluid">
+
+              <!-- ID -->
+              <div class="span2">
+                <div class="control-group">
+                  <label class="control-label">ID</label>
+                  <div class="controls">
+                    <input :value="form.modelo_pmt_id" class="input-small" disabled>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tipo -->
+              <div class="span3 vselect-fix">
+                <div class="control-group">
+                  <label class="control-label">Tipo</label>
+                  <div class="controls">
+                    <v-select
+                      :options="tipoOptions"
+                      label="descripcion"
+                      v-model="form.tipo_pmt"
+                      placeholder="Tipo">
+                    </v-select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Desc 01 -->
+              <div class="span7">
+                <div class="control-group">
+                  <label class="control-label">Desc 01</label>
+                  <div class="controls">
+                    <input
+                      v-model.trim="form.desc01"
+                      class="input-xxlarge"
+                      style="width:100%;">
+                  </div>
+                </div>
+              </div>
+
         </div>
 
-        <div class="control-group vselect-fix">
-          <label class="control-label">Tipo</label>
-          <div class="controls">
-            <v-select
-              :options="tipoOptions"
-              label="descripcion"
-              :reduce="o=>o.tipo_pmt_id"
-              v-model="form.tipo_pmt_id"
-              placeholder="Seleccione un tipo">
-            </v-select>
-          </div>
-        </div>
-
-        <!-- usa la URL completa -->
-        <div v-if="form.img_url">
-          <img :src="form.img_url" class="thumb" alt="img_url">
-        </div>
-        <div v-else>
-          <em>Sin imagen</em>
-        </div>        
-
-        <div class="control-group">
-          <label class="control-label">Desc 01</label>
-          <div class="controls">
-            <input v-model.trim="form.desc01" class="input-xxlarge">
-          </div>
-        </div>
-
-        <div class="control-group">
-          <label class="control-label">Desc 02</label>
-          <div class="controls">
-            <input v-model.trim="form.desc02" class="input-xxlarge">
-          </div>
-        </div>
 
         <div class="control-group">
           <label class="control-label">Prompt (Summernote)</label>
@@ -334,7 +326,7 @@ const appModeloPmt = new Vue({
     snFotoInit: false,
     detalle: {},
     nuevo: {
-      desc01: '', desc02: '',
+      desc01: '',
       tipo_pmt_id: null,
       prompt: '',
       foto_html:'',            // ← HTML que genera el SN de foto
@@ -454,7 +446,6 @@ const appModeloPmt = new Vue({
                 thumb,                            // Img
                 this.esc(m.tipo_desc || '-'),     // ✅ TIPO
                 descLink,                         // Desc 01 (link)
-                this.esc(m.desc02),               // Desc 02
                 actions                           // Acciones
               ]);
 
@@ -852,7 +843,6 @@ const appModeloPmt = new Vue({
       // 👇 DEBUG PAYLOAD (solo campos simples + v-select)
       const debugPayload = {
         desc01: this.nuevo.desc01,
-        desc02: this.nuevo.desc02,
         tipo_pmt_id: tipoId
       };
 
@@ -864,7 +854,6 @@ const appModeloPmt = new Vue({
 
       const fd = new FormData();
       fd.append('desc01', this.nuevo.desc01);
-      fd.append('desc02', this.nuevo.desc02 || '');
       fd.append('tipo_pmt_id', tipoId);        // <<<<<<<< CAMBIO
       fd.append('prompt', this.nuevo.prompt || '');
       if (this.nuevo.img_file) fd.append('img', this.nuevo.img_file);
@@ -934,22 +923,37 @@ const appModeloPmt = new Vue({
 
     /* ==================== Editar ======================= */
     abrirModalEditar (m) {
-      console.log("m→full", m);
-      // clonar
-      this.form = {
-        modelo_pmt_id: m.modelo_pmt_id,
-        desc01: m.desc01 || '',
-        desc02: m.desc02 || '',
-        tipo_pmt_id: m.tipo_pmt_id || null,
-        prompt: m.prompt || '',
-        img: m.img || null,
-        img_file: null,
-        img_url: m.img_url || null,
-        borrar_img: false
-      };
-      $('#modalEditarModelo').off('shown').on('shown', () => this.initSummernote('editar', this.form.prompt));
-      $('#modalEditarModelo').modal('show');
+      $.blockUI({ message: '<h4>Cargando modelo…</h4>' });
+
+      axios.get(`${this.apphost}/modelo_pmt/detalle/${m.modelo_pmt_id}`)
+        .then(({ data }) => {
+
+          this.form = {
+            modelo_pmt_id: data.modelo_pmt_id,
+            desc01: data.desc01 || '',
+            prompt: data.prompt || '',
+            img_url: data.img_url || null,
+
+            // 👇 objeto completo para vue-select
+            tipo_pmt: {
+              tipo_pmt_id: Number(data.tipo_pmt_id),
+              descripcion: data.tipo_pmt_desc
+            }
+          };
+
+
+
+          // 🔹 abrir modal y cargar Summernote
+          $('#modalEditarModelo')
+            .off('shown')
+            .on('shown', () => {
+              this.initSummernote('editar', this.form.prompt);
+            })
+            .modal('show');
+        })
+        .finally(() => $.unblockUI());
     },
+
     onFileChangeEditar (e) {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
@@ -965,26 +969,83 @@ const appModeloPmt = new Vue({
       // ② si ya guardaste directamente el data URL
       return s.startsWith('data:image/') ? s : '';
     },
+  
     guardarEdicion () {
-      if (!this.form.desc01.trim()) return apprise('Desc 01 es obligatorio');
-      const tipoId = this.getTipoId(this.form.tipo_pmt_id);
-      if (!tipoId) return apprise('Seleccione un Tipo PMT');
+      // ===== Validaciones =====
+      if (!this.form.desc01 || !this.form.desc01.trim()) {
+        return apprise('Desc 01 es obligatorio');
+      }
 
-      $.blockUI({ message:'<h4>Actualizando modelo…</h4>', css:{border:'none',padding:'15px',background:'#000',opacity:.6,color:'#fff'} });
+      // 👇 EXTRAER EL ID DESDE EL OBJETO
+      const tipoId = this.form.tipo_pmt
+        ? Number(this.form.tipo_pmt.tipo_pmt_id)
+        : 0;
 
+      if (!tipoId) {
+        return apprise('Seleccione un Tipo PMT');
+      }
+
+      // ===== UI bloqueada =====
+      $.blockUI({
+        message: '<h4>Actualizando modelo…</h4>',
+        css:{
+          border:'none',
+          padding:'15px',
+          background:'#000',
+          opacity:.6,
+          color:'#fff'
+        }
+      });
+
+      // ===== FormData (CLAVE DEL PROBLEMA) =====
       const fd = new FormData();
-      fd.append('modelo_pmt_id', this.form.modelo_pmt_id);
+      fd.append('modelo_pmt_id', String(this.form.modelo_pmt_id));
       fd.append('desc01', this.form.desc01);
-      fd.append('desc02', this.form.desc02 || '');
-      fd.append('tipo_pmt_id', tipoId);        // <<<<<<<< CAMBIO
+      fd.append('tipo_pmt_id', tipoId);          // 👈 CLAVE
       fd.append('prompt', this.form.prompt || '');
-      fd.append('borrar_img', this.form.borrar_img ? '1' : '0');
-      if (this.form.img_file) fd.append('img', this.form.img_file);
 
-      axios.post(`${this.apphost}/modelo_pmt/editar`, fd)
-        .then(() => { $('#modalEditarModelo').modal('hide'); })
-        .finally(() => { $.unblockUI(); this.destroySn('editar'); this.listar(); });
+      if (this.form.img_file instanceof File) {
+        fd.append('img', this.form.img_file);
+      }
+
+      // ===== LOG DE PAYLOAD (PREVIEW SEGURO) =====
+      const truncate = txt =>
+        txt ? String(txt).substring(0, 20) + '...' : '';
+
+      console.group('📦 Payload enviado (editar modelo)');
+      console.log({
+        modelo_pmt_id: this.form.modelo_pmt_id,
+        desc01: this.form.desc01,
+        desc02: this.form.desc02 || '',
+        tipo_pmt_id: tipoId,
+        prompt: truncate(this.form.prompt),
+        borrar_img: this.form.borrar_img ? 1 : 0,
+        img: this.form.img_file ? this.form.img_file.name : null
+      });
+      console.groupEnd();
+      // =========================================
+
+      // ===== POST MULTIPART (NO JSON) =====
+      axios.post(`${this.apphost}/modelo_pmt/editar`, fd, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      })
+      .then(() => {
+        $('#modalEditarModelo').modal('hide');
+      })
+      .catch(err => {
+        console.error('❌ Error al editar modelo:', err);
+        apprise('Ocurrió un error al actualizar el modelo');
+      })
+      .finally(() => {
+        $.unblockUI();
+        this.destroySn('editar');
+        this.listar();
+      });
     },
+
+
 
     /* ==================== Eliminar ===================== */
     eliminarModelo (m) {
