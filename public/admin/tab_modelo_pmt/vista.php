@@ -111,52 +111,87 @@
     </div>
 
     <!-- Modal Crear -->
-    <div id="modalCrearModelo" class="modal hide fade fullscreen" tabindex="-1">
-      <div class="modal-header"><h3>Nuevo Modelo</h3></div>
-      <div class="modal-body">
+      <div id="modalCrearModelo" class="modal hide fade fullscreen" tabindex="-1">
 
-        <div class="control-group vselect-fix">
-          <label class="control-label">Tipo PMT</label>
-          <div class="controls">
-            <v-select
-              :options="tipoOptions"
-              label="descripcion"
-              :reduce="o=>o.tipo_pmt_id"
-              v-model="nuevo.tipo_pmt_id"
-              placeholder="Seleccione un tipo">
-            </v-select>
-          </div>
+        <div class="modal-header">
+          <h3>Nuevo Modelo</h3>
         </div>
 
-        <!-- Foto (pegar desde portapapeles) -->
-        <div class="control-group">
-          <label class="control-label">Foto (pegar o subir)</label>
-          <div class="controls">
-            <div id="snFotoCrear" class="sn-editor"></div>
+        <div class="modal-body">
+
+          <!-- FILA 1: Tipo PMT + Desc 01 -->
+          <div class="row-fluid">
+
+            <!-- Tipo PMT -->
+            <div class="span4 vselect-fix">
+              <div class="control-group">
+                <label class="control-label">Tipo PMT</label>
+                <div class="controls">
+                  <v-select
+                    :options="tipoOptions"
+                    label="descripcion"
+                    :reduce="o => o.tipo_pmt_id"
+                    v-model="nuevo.tipo_pmt_id"
+                    placeholder="Seleccione un tipo">
+                  </v-select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Desc 01 -->
+            <div class="span8">
+              <div class="control-group">
+                <label class="control-label">Desc 01</label>
+                <div class="controls">
+                  <input
+                    v-model.trim="nuevo.desc01"
+                    class="input-xxlarge"
+                    style="width:100%;"
+                    placeholder="Descripción principal">
+                </div>
+              </div>
+            </div>
+
           </div>
+
+          <!-- FILA 2: Foto (izq) + Prompt (der) -->
+          <div class="row-fluid">
+
+            <!-- FOTO -->
+            <div class="span3">
+              <div class="control-group">
+                <label class="control-label">Foto (pegar o subir)</label>
+                <div class="controls">
+                  <div id="snFotoCrear" class="sn-editor"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PROMPT -->
+            <div class="span9">
+              <div class="control-group">
+                <label class="control-label">Prompt</label>
+                <div class="controls">
+                  <div id="snCrear" class="sn-editor"></div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
         </div>
 
-        <div class="control-group">
-          <label class="control-label">Desc 01</label>
-          <div class="controls">
-            <input v-model.trim="nuevo.desc01" class="input-xxlarge" placeholder="Descripción principal">
-          </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" @click="crearModelo">
+            Crear
+          </button>
+          <button class="btn" data-dismiss="modal" @click="destroySn('crear')">
+            Cancelar
+          </button>
         </div>
-
-        <div class="control-group">
-          <label class="control-label">Prompt</label>
-          <div class="controls">
-            <div id="snCrear" class="sn-editor"></div>
-          </div>
-        </div>
-
 
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-primary" @click="crearModelo">Crear</button>
-        <button class="btn" data-dismiss="modal" @click="destroySn('crear')">Cancelar</button>
-      </div>
-    </div>
+
 
     <!-- Modal Editar -->
     <div id="modalEditarModelo" class="modal hide fade fullscreen" tabindex="-1">

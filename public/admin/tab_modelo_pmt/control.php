@@ -392,8 +392,12 @@ Flight::route('GET /tipo_pmt/listar', function() {
 });
 
 Flight::route('POST /tipo_pmt/editar', function() {
-  $id = intval($_POST['tipo_pmt_id'] ?? 0);
-  $desc = trim($_POST['descripcion'] ?? '');
+  
+    $data = Flight::request()->data;
+
+    $id   = intval($data->tipo_pmt_id ?? 0);
+    $desc = trim((string)($data->descripcion ?? ''));
+
 
   if ($id <= 0 || $desc === '') {
     Flight::json(['status'=>'error','msg'=>'Datos inválidos'], 400);
