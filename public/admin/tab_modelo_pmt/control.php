@@ -244,29 +244,60 @@ Flight::route('POST /modelo_pmt/editar', function() {
         // ✅ ESCAPAR PROMPT PARA GUARDAR CÓDIGO
         $prompt_guardar = $prompt_raw;
 
-        // 📌 UPDATE (sin img, sin desc02)
-        DB::update('modelo_pmt', [
-            'desc01'      => $desc01,
-            'tipo_pmt_id' => $tipo_pmt_id,
-            'prompt'      => $prompt_guardar
-        ], "modelo_pmt_id=%i", $id);
+        $test = DB::queryFirstRow(
+          "SELECT modelo_pmt_id FROM modelo_pmt WHERE modelo_pmt_id = %i",
+          $id
+        );
+
+        $currentDb = DB::queryFirstField("SELECT DATABASE()");
+
+        // 📌 como se usa mediumtext es mejor usar el update de esta manera xq la forma clasica de update no actualiza bien cuando es mediumtext
+
+        DB::query("
+            UPDATE modelo_pmt
+            SET desc01=%s,
+                tipo_pmt_id=%i,
+                prompt=%s
+            WHERE modelo_pmt_id=%i
+        ", $desc01, $tipo_pmt_id, $prompt_guardar, $id);
 
         $rows = DB::affectedRows();
+
+        $afterUpdate = DB::queryFirstRow(
+          "SELECT desc01, prompt FROM modelo_pmt WHERE modelo_pmt_id=%i",
+          $id
+        );
+
+        $autocommit = DB::queryFirstField("SELECT @@autocommit");
+
 
         Flight::json([
             'status' => 'ok',
             'msg'    => 'Modelo actualizado',
             'debug'  => [
                 'modelo_pmt_id' => $id,
+
                 'antes' => [
-                    'desc01'      => $antes['desc01'],
-                    'tipo_pmt_id' => $antes['tipo_pmt_id']
+                    'desc01'            => $antes['desc01'] ?? null,
+                    'tipo_pmt_id'       => $antes['tipo_pmt_id'] ?? null,
+                    'prompt_length_bd'  => isset($antes['prompt']) 
+                                            ? strlen($antes['prompt']) 
+                                            : null
                 ],
+
                 'despues' => [
-                    'desc01'      => $desc01,
-                    'tipo_pmt_id' => $tipo_pmt_id
+                    'desc01'            => $desc01,
+                    'tipo_pmt_id'       => $tipo_pmt_id,
+                    'prompt_length_new' => strlen($prompt_guardar)
                 ],
+
                 'prompt_escapado' => true,
+                'existe_en_bd' => $test ? true : false,
+                'prompt_igual' => ($antes['prompt'] === $prompt_guardar),
+                'post_update_desc01' => $afterUpdate['desc01'],
+                'post_update_prompt_length' => strlen($afterUpdate['prompt']),
+                'db_actual' => $currentDb,
+                'autocommit' => $autocommit,
                 'rows_affected'   => $rows
             ]
         ]);

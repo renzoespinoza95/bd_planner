@@ -43,3 +43,4 @@ require_once VARPATH."/public/admin/tab_proy/control.php";
 require_once VARPATH."/public/admin/tab_conce/control.php";
 require_once VARPATH."/public/admin/tab_serv/control.php";
 require_once VARPATH."/public/admin/tab_modelo_pmt/control.php";
+require_once VARPATH."/public/admin/tab_costo/control.php";

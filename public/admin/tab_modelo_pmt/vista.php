@@ -79,7 +79,7 @@
     </table>
 
     <!-- Modal Detalle -->
-    <div id="modalDetalleModelo" class="modal hide fade fullscreen" tabindex="-1">
+    <div id="modalDetalleModelo" class="modal hide fade modal-full" tabindex="-1">
       <div class="modal-header">
         <h3>Detalle del Modelo</h3>
       </div>
@@ -181,7 +181,7 @@
 
 
     <!-- Modal Editar -->
-    <div id="modalEditarModelo" class="modal hide fade fullscreen" tabindex="-1">
+    <div id="modalEditarModelo" class="modal hide fade modal-full" tabindex="-1">
       <div class="modal-header"><h3>Editar Modelo</h3></div>
       <div class="modal-body">
 
