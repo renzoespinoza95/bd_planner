@@ -64,13 +64,12 @@
                     Editar <span class="caret"></span>
                   </button>
                   <ul class="dropdown-menu">
-                    <li><a href="#" @click.prevent="abrirModal(t,'titulo')">Título</a></li>
-                    <li><a href="#" @click.prevent="abrirModal(t,'producto')">Producto</a></li>
+                    <li><a href="#" @click.prevent="abrirModal(t,'titulo')">Asignar</a></li>
+                    <li><a href="#" @click.prevent="abrirModal(t,'apunte')">Apunte/Renombrar</a></li>
+
                     <li><a href="#" @click.prevent="accion(t,'finalizado')">Finalizado</a></li>
-                    <li><a href="#" @click.prevent="accion(t,'pendiente')">Pendiente</a></li>
-                    <li><a href="#" @click.prevent="paraHoy(t)">Para hoy</a></li>
                     <li class="divider"></li>
-                    <li><a href="#" @click.prevent="abrirModal(t,'mover')">Mover</a></li>
+                    <li><a href="#" @click.prevent="abrirModal(t,'copiar')">Continuar</a></li>
                   </ul>
                 </div>
               </td>
@@ -104,6 +103,33 @@
 </div>    
 
 
+<div id="modalApunte" class="modal hide fade" tabindex="-1">
+  <div class="modal-header">
+    <button type="button" class="close" data-dismiss="modal">×</button>
+    <h4>Apunte</h4>
+  </div>
+
+  <div class="modal-body">
+    <label>Tiempo</label>
+    <input type="text" class="input-medium uneditable-input"
+           :value="modal.hi + '-' + modal.ht" readonly>
+
+    <label>Apunte</label>
+    <input type="text"
+           class="input-xxlarge"
+           v-model="modal.titulo"
+           placeholder="Escribe tu apunte…"
+           @keyup.enter="guardarApunte">
+  </div>
+
+  <div class="modal-footer">
+    <button class="btn btn-success" @click="guardarApunte">GUARDAR</button>
+    <button class="btn btn-info" data-dismiss="modal">CANCELAR</button>
+  </div>
+</div>
+
+
+
 <!-- ▒▒▒ NUEVO MODAL: Mover tarea ▒▒▒ -->
 <div id="modalMover" class="modal hide fade" tabindex="-1">
   <div class="modal-header">
@@ -128,27 +154,37 @@
 </div>
 
 
-<!-- ▒▒▒ NUEVO MODAL ASIGNAR PRODUCTO ▒▒▒ -->
-<div id="modalProducto" class="modal hide fade span6" tabindex="-1">
+<div id="modalCopiar" class="modal hide fade" tabindex="-1">
   <div class="modal-header">
     <button type="button" class="close" data-dismiss="modal">×</button>
-    <h4>Asignar producto</h4>
+    <h4>Copiar actividad</h4>
   </div>
 
   <div class="modal-body">
-    <label>Tiempo</label>
-    <input type="text" class="input-medium uneditable-input"
-           :value="modal.hi + '-' + modal.ht" readonly>
+    <label>Actividad</label>
+    <input type="text" class="input-xxlarge uneditable-input"
+           :value="modal.titulo" readonly>
 
-    <label>Producto</label>
-    <select id="selectProducto" style="width:100%;"></select>
+    <label>Copiar a partir de:</label>
+      <select v-model="modal.dest_tarea_id" class="input-xxlarge">
+        <option disabled value="">Seleccione hora destino…</option>
+        <option
+          v-for="opt in opcionesCopiar"
+          :key="opt.tarea_id"
+          :value="opt.tarea_id"
+        >
+          {{ opt.label }}
+        </option>
+      </select>
+
   </div>
 
   <div class="modal-footer">
-    <button class="btn btn-success" @click="guardarProducto">GUARDAR</button>
+    <button class="btn btn-success" @click="guardarCopiar">COPIAR</button>
     <button class="btn btn-info" data-dismiss="modal">CANCELAR</button>
   </div>
 </div>
+
 
 <!-- ── Sección “Pendientes” ── -->
 
@@ -172,7 +208,9 @@
     data:{
       fechaSel: null,          // Date JS
       encabezado: 'Seleccione una fecha',
+      nuevo_dest_tarea_id: null,
       tareas: [],
+      opcionesCopiar: [],
       pendingDates: [],     // ← lista de fechas con pendientes
       cachedConce: [],
       modal: {           // ← inicializamos aquí
@@ -231,55 +269,208 @@
       },
 
     /* Abre modal y precarga datos */
-    abrirModal(t, tipo){
-      if(tipo==='titulo') {
+    abrirModal(t, tipo) {
+
+      switch (tipo) {
+
+        case 'titulo':
+
+          this.modal = {
+            tarea_id: t.tarea_id,
+            hi:       t.hi,
+            ht:       t.ht,
+            titulo:   t.titulo
+          };
+
+          $('#modalTitulo').modal('show');
+          break;
+
+
+        case 'copiar':
+
+          this.modal = {
+            tarea_id: t.tarea_id,
+            titulo:   t.titulo,
+            hi:       t.hi,
+            dest_tarea_id: ''
+          };
+
+          // Generar opciones en adelante
+          this.opcionesCopiar = this.tareas
+            .filter(x => x.hi > t.hi)
+            .map(x => ({
+              tarea_id: x.tarea_id,
+              label: `${x.hi}-${x.ht}`
+            }));
+
+          $('#modalCopiar').modal('show');
+          break;
+
+
+      case 'apunte':
+
         this.modal = {
           tarea_id: t.tarea_id,
           hi:       t.hi,
           ht:       t.ht,
           titulo:   t.titulo
         };
-        $('#modalTitulo').modal('show');
-      } else if (tipo === 'producto') {
-        this.modal = {
-          tarea_id : t.tarea_id,
-          hi       : t.hi,
-          ht       : t.ht,
-          conce_id : t.conce_id || null
-        };
-        $('#modalProducto').modal('show');
-        this.$nextTick(() => this.initSelect2Producto());
-      } else if (tipo === 'mover') {                     // 🔹 NUEVO
-        this.modal = {
-          tarea_id : t.tarea_id,
-          hi       : t.hi,
-          ht       : t.ht,
-          conce_id : t.conce_id,
-          producto : t.conce_desc || t.titulo || '(vacío)',
-          nuevo_hi : null,
-          nuevo_ht : null
-        };
-        $('#modalMover').modal('show');
-        this.$nextTick(() => this.initSelect2Mover(t));
+
+        $('#modalApunte').modal('show');
+        break;         
+
+
+        case 'mover':
+
+          this.modal = {
+            tarea_id : t.tarea_id,
+            hi       : t.hi,
+            ht       : t.ht,
+            conce_id : t.conce_id,
+            producto : t.conce_desc || t.titulo || '(vacío)',
+            nuevo_hi : null,
+            nuevo_ht : null
+          };
+
+          $('#modalMover').modal('show');
+          this.$nextTick(() => this.initSelect2Mover(t));
+          break;
+
       }
+
     },
 
-    /* Enviar al backend y refrescar tabla */
-    guardarTitulo(){
-      console.log("titulo", "x alfa");
-      axios.post(apphost + '/tarea/modificarTitulo', {
+
+    initSelect2Copiar(tActual) {
+
+      const opciones = this.tareas
+        .filter(x => x.hi > tActual.hi)
+        .map(x => ({
+          tarea_id : x.tarea_id,
+          label    : `${x.hi}-${x.ht}`
+        }));
+
+      const sel = $('#selectCopiarTime');
+      if (sel.data('select2')) sel.select2('destroy');
+      sel.next('.select2').remove();
+      sel.empty();
+
+      sel.append(new Option('', '', true, true));
+
+      opciones.forEach(o => 
+        sel.append(new Option(o.label, o.tarea_id))
+      );
+
+      sel.select2({
+        placeholder: 'Seleccione hora destino…',
+        allowClear : true,
+        dropdownParent: $('#modalCopiar'),
+        width: 'resolve',
+        minimumResultsForSearch: 0
+      });
+
+      sel.off('change._copy').on('change._copy', e => {
+        const id = $(e.target).val();
+        this.modal.dest_tarea_id = id ? parseInt(id,10) : null;
+      });
+
+    },
+
+    guardarCopiar() {
+
+      if (!this.modal.dest_tarea_id) return;
+
+      axios.post(apphost + '/tarea/copiar', {
+        src_id : this.modal.tarea_id,
+        dst_id : this.modal.dest_tarea_id
+      })
+      .then(() => {
+
+        const index = this.tareas.findIndex(
+          t => t.tarea_id == this.modal.dest_tarea_id
+        );
+
+        if (index !== -1) {
+
+          // primer slot
+          this.tareas[index].titulo = this.modal.titulo;
+          this.tareas[index].is_pendiente = 1;
+
+          // segundo slot consecutivo
+          if (this.tareas[index + 1]) {
+            this.tareas[index + 1].titulo = this.modal.titulo;
+            this.tareas[index + 1].is_pendiente = 1;
+          }
+
+        }
+
+        $('#modalCopiar').modal('hide');
+
+      })
+      .catch(console.error);
+
+    },
+
+    guardarApunte() {
+
+      axios.post(apphost + '/tarea/apunte', {
         tarea_id: this.modal.tarea_id,
         titulo:   this.modal.titulo
       })
       .then(() => {
-        // Actualizar fila directamente
-        const fila = this.tareas.find(x => x.tarea_id === this.modal.tarea_id);
-        if(fila) fila.titulo = this.modal.titulo;
 
-        $('#modalTitulo').modal('hide');
+        const fila = this.tareas.find(
+          x => x.tarea_id === this.modal.tarea_id
+        );
+
+        if (fila) {
+          fila.titulo = this.modal.titulo;
+          fila.is_pendiente = 1;
+        }
+
+        $('#modalApunte').modal('hide');
+
       })
-      .catch(err => console.error(err));
-    },
+      .catch(console.error);
+
+    },    
+
+
+    /* Enviar al backend y refrescar tabla */
+    guardarTitulo(){
+        axios.post(apphost + '/tarea/modificarTitulo', {
+          tarea_id: this.modal.tarea_id,
+          titulo:   this.modal.titulo
+        })
+        .then(() => {
+
+          // Buscar índice real en el array
+          const index = this.tareas.findIndex(
+            t => t.tarea_id === this.modal.tarea_id
+          );
+
+          if (index !== -1) {
+
+            // Actual fila
+            this.tareas[index].titulo = this.modal.titulo;
+            this.tareas[index].is_pendiente = 1;
+
+            // Siguiente fila por posición visual
+            if (this.tareas[index + 1]) {
+              this.tareas[index + 1].titulo = this.modal.titulo;
+              this.tareas[index + 1].is_pendiente = 1;
+            }
+
+          }
+
+          $('#modalTitulo').modal('hide');
+
+        })
+        .catch(err => console.error(err));
+      },
+
+
+
     accion(t, tipo) {
         if (tipo === 'finalizado') {
           axios.post(apphost + '/tarea/finalizar', {
@@ -301,43 +492,7 @@
           .catch(err => console.error(err));
 
         }
-    },
-    guardarProducto () {
-      axios.post(apphost + '/tarea/asignarProducto', {
-        tarea_id : this.modal.tarea_id,
-        conce_id : this.modal.conce_id
-      })
-      .then(() => {
-        const fila = this.tareas.find(x => x.tarea_id === this.modal.tarea_id);
-        if (fila) {
-          fila.conce_id = this.modal.conce_id;
-
-          /* toma la etiqueta completa (cod + proy + desc) */
-          const c = this.cachedConce.find(z => z.conce_id == this.modal.conce_id);
-          fila.conce_desc = c ? c.label : '(sin producto)';
-        }
-        $('#modalProducto').modal('hide');
-      })
-      .catch(err => console.error(err));
-    },
-
-    paraHoy(tarea) {
-      axios.post(apphost + '/tarea/paraHoy', {
-        tarea_id: tarea.tarea_id
-      })
-      .then(({ data }) => {
-        // 1) Limpia visualmente la fila origen
-        tarea.conce_id = 0;
-        tarea.titulo   = '';
-
-        // 2) (Opcional) notificas al usuario
-        console.log(`Movida a hoy: ${data.hoy_hi}-${data.hoy_ht}`);
-      })
-      .catch(err => {
-        console.error(err);
-        // (Opcional) mostrar alerta de error
-      });
-    },
+    },    
 
     initSelect2Mover (tActual) {
       // intervalos posteriores al HI actual
@@ -408,7 +563,7 @@
         /* 🟢 caché ahora incluye la etiqueta tal como se ve en el select */
         this.cachedConce = r.data.map(c => ({
           conce_id : c.conce_id,
-          label    : `${c.cod} ${c.proy_descripcion} ${c.descripcion}`.trim()
+          label    : `${c.cod} ${c.descripcion}`.trim()
         }));
 
         const sel = $('#selectProducto');

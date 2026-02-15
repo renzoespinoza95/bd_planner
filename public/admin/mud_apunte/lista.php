@@ -1,7 +1,7 @@
 <!-- ===================== APUNTES (Bootstrap 2.3.2 + Vue2 + axios) ===================== -->
 <div class="row-fluid" id="appApunte">
   <div class="span12">
-    <h2 class="muted">Apuntes</h2>
+    <h2>Apuntes</h2>
 
     <div class="form-actions">
       <button class="btn btn-success" @click="abrirModalCrear">

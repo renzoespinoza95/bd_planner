@@ -31,7 +31,7 @@
     h2::todohost($apphost, $varhost);
     boot::datatables();
     boot::summernote();
-?>        
+?>		    
   </head>
 <style>
   /* Bootstrap 2.3.2: el modal debe estar sobre el backdrop */
@@ -57,3 +57,13 @@
     });
   });
 </script>
+<script type="text/javascript">
+document.getElementById = new Proxy(document.getElementById, {
+  apply(target, thisArg, args) {
+    if (args[0] === "") return null;
+    return Reflect.apply(target, thisArg, args);
+  }
+});  
+</script>
+
+  

@@ -30,6 +30,7 @@ Flight::route('GET /tarea/listar/@fecha', function ($fecha) {
     );
 
     if ( !$fechtar ) {
+
         /* 2) Crear fechtar  */
         DB::insert('fechtar', [
             'fecha'          => $fecha,
@@ -40,7 +41,8 @@ Flight::route('GET /tarea/listar/@fecha', function ($fecha) {
         $slots = generarSlots();
         
         foreach ($slots as $s) {
-            $rutina = esRutina($s['hi']);      // ← nuevo
+
+            $rutina = esRutina($s['hi']);
 
             DB::insert('tarea', [
                 'titulo'         => $rutina ? 'rutina' : '',
@@ -49,13 +51,15 @@ Flight::route('GET /tarea/listar/@fecha', function ($fecha) {
                 'color'          => $s['color'],
                 'hi'             => $s['hi'],
                 'ht'             => $s['ht'],
-                'is_terminado'   => $rutina ? 1 : 0,   // ← marca finalizado
-                'is_pendiente'   => 0                  // por claridad
+                'is_terminado'   => $rutina ? 1 : 0,
+                'is_pendiente'   => 0
             ]);
         }
 
     } else {
+
         $fechtar_id = $fechtar['fechtar_id'];
+
     }
 
     /* 4) Cargar tareas ordenadas (+ descripción de concepto) */
@@ -68,26 +72,21 @@ Flight::route('GET /tarea/listar/@fecha', function ($fecha) {
             t.is_terminado,
             t.is_pendiente,
             t.conce_id,
-            /* ⇒ 0004 prince crud        */
             IFNULL(
               CONCAT_WS(' ',
-                c.cod,             -- 0004
-                p.descripcion,     -- prince
-                c.descripcion      -- crud
+                c.cod,
+                c.descripcion
               ),
               ''
             ) AS conce_desc
          FROM tarea t
          LEFT JOIN conce c ON c.conce_id = t.conce_id
-         LEFT JOIN proy  p ON p.proy_id  = c.proy_id
          WHERE t.fechtar_id = %i
          ORDER BY t.hi ASC",
          $fechtar_id
     );
 
-
-
-    /* 5) Encabezado legible sin strftime() */
+    /* 5) Encabezado legible */
     $encabezado = encabezado_legible($fecha);
 
     /* 6) Respuesta JSON */
@@ -204,23 +203,33 @@ Flight::route('POST /tarea/modificarTitulo', function () {
     DB::query("SET NAMES 'utf8'");
     $d = json_decode(Flight::request()->getBody(), true);
 
-    // Validaciones básicas
     if ( !isset($d['tarea_id'], $d['titulo']) ) {
         Flight::halt(400, json_encode(['error'=>'Parámetros incompletos']));
         return;
     }
 
-    DB::update('tarea',
-        [
-            'titulo'       => $d['titulo'],
-            'is_pendiente' => 1         // ← aquí
-        ],
-        'tarea_id = %i', $d['tarea_id']
+    $tareaId = (int)$d['tarea_id'];
+    $titulo  = $d['titulo'];
+
+    DB::startTransaction();
+
+    DB::query(
+        "UPDATE tarea
+         SET titulo = %s,
+             is_pendiente = 1
+         WHERE tarea_id IN (%i, %i)",
+         $titulo,
+         $tareaId,
+         $tareaId + 1
     );
+
+    DB::commit();
 
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['success'=>true], JSON_UNESCAPED_UNICODE);
 });
+
+
 
 /* -------------------------------
  * Marcar tarea como Finalizada
@@ -457,3 +466,68 @@ Flight::route('GET /tarea/pendientes', function() {
 });
 
 
+Flight::route('POST /tarea/copiar', function () {
+
+    DB::query("SET NAMES 'utf8'");
+    $d = json_decode(Flight::request()->getBody(), true);
+
+    if (!isset($d['src_id'], $d['dst_id'])) {
+        Flight::halt(400, json_encode(['error'=>'Parámetros incompletos']));
+        return;
+    }
+
+    $srcId = (int)$d['src_id'];
+    $dstId = (int)$d['dst_id'];
+
+    // Obtener título de la fuente
+    $src = DB::queryFirstRow(
+        "SELECT titulo FROM tarea WHERE tarea_id = %i",
+        $srcId
+    );
+
+    if (!$src) {
+        Flight::halt(404, json_encode(['error'=>'src_id no existe']));
+        return;
+    }
+
+    DB::startTransaction();
+
+    // Actualizar destino y siguiente consecutivo
+    DB::query(
+        "UPDATE tarea
+         SET titulo = %s,
+             is_pendiente = 1
+         WHERE tarea_id IN (%i, %i)",
+         $src['titulo'],
+         $dstId,
+         $dstId + 1
+    );
+
+    DB::commit();
+
+    echo json_encode(['success'=>true], JSON_UNESCAPED_UNICODE);
+
+});
+
+Flight::route('POST /tarea/apunte', function () {
+
+    DB::query("SET NAMES 'utf8'");
+    $d = json_decode(Flight::request()->getBody(), true);
+
+    if (!isset($d['tarea_id'], $d['titulo'])) {
+        Flight::halt(400, json_encode(['error'=>'Parámetros incompletos']));
+        return;
+    }
+
+    DB::update('tarea',
+        [
+            'titulo'       => $d['titulo'],
+            'is_pendiente' => 1
+        ],
+        'tarea_id = %i',
+        $d['tarea_id']
+    );
+
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['success'=>true], JSON_UNESCAPED_UNICODE);
+});
