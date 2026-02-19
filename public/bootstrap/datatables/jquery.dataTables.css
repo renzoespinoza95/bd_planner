@@ -374,8 +374,10 @@ table.dataTable td {
     border: 1px solid #aaa;
     border-radius: 3px;
     padding: 5px;
-    background-color: transparent;
+    background-color: #E0B71D;
     margin-left: 3px;
+    color: #C42306;
+    font-weight: bold;
 }
 
 .dataTables_wrapper .dataTables_info {

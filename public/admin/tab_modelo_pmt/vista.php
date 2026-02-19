@@ -11,6 +11,34 @@
   .vselect-fix .vs__selected { line-height: 20px; }
   #taFotoCrear { min-height: 70px; resize: vertical; }
   .clickable { cursor: pointer; }
+
+  #tablaModeloPmt_filter {
+    position: relative;
+  }
+
+  #tablaModeloPmt_filter input {
+    padding-right: 25px;
+  }
+
+  .dt-clear-btn:hover {
+    color: #000;
+  }
+
+  .pill-fav {
+    display:inline-block;
+    background:#fff6cc;
+    color:#333;
+    padding:4px 10px;
+    border-radius:20px;
+    cursor:pointer;
+    transition:all .2s ease;
+  }
+
+  .pill-fav:hover {
+    background:#ffe680;
+  }
+
+
 </style>
 
 <div class="row-fluid" id="appModeloPmt">
@@ -25,6 +53,11 @@
       <button class="btn btn-info" @click="abrirModalTipos">
         <i class="icon-list icon-white"></i> Tipos
       </button>
+
+      <button class="btn btn-warning" @click="abrirModalFavoritos">
+        <i class="fa fa-heart"></i> Favoritos
+      </button>
+
 
     </div>
 
@@ -264,6 +297,7 @@
           <thead>
             <tr>
               <th style="width:80px;">ID</th>
+              <th style="width:60px;">FAV</th>
               <th>Descripción</th>
               <th style="width:140px;">Acciones</th>
             </tr>
@@ -323,6 +357,31 @@
       </div>
 
 
+      <div id="modalFavoritosPmt" class="modal hide fade fullscreen">
+          <div class="modal-header">
+            <h3><i class="fa fa-heart" style="color:red;"></i> Tipos Favoritos</h3>
+          </div>
+
+          <div class="modal-body">
+            <table id="tablaFavoritosPmt" class="table table-bordered table-striped">
+              <thead>
+                <tr>
+                  <th style="width:80px;">ID</th>
+                  <th>Descripción</th>
+                  <th style="width:140px;">Acción</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="modal-footer">
+            <button class="btn" data-dismiss="modal">Cerrar</button>
+          </div>
+        </div>
+
+
+
 
 
 
@@ -338,6 +397,8 @@ const appModeloPmt = new Vue({
   data: {
     apphost: apphost,
     tipos: [],
+    dtFavoritos: null,
+    favoritos: [],
     tipoNuevo: { descripcion: '' },
     dtTipos: null,
     tipoForm: { tipo_pmt_id: 0, descripcion: '' },
@@ -372,7 +433,7 @@ const appModeloPmt = new Vue({
   },
   methods: {
     /* ==================== Listado ====================== */
-    listar () {
+    listar() {
       $.blockUI({
         message: '<h4>Cargando modelos…</h4>',
         css:{border:'none',padding:'15px',background:'#000',opacity:.6,color:'#fff'}
@@ -428,7 +489,57 @@ const appModeloPmt = new Vue({
                   const it = self.modelos.find(x=>x.modelo_pmt_id==id);
                   if (it) self.eliminarModelo(it);
                 });
-            }
+
+                //+++
+
+                /* ================================
+                   BOTÓN LIMPIAR SEARCH (FA 4.7)
+                ================================= */
+
+                const $filter = $('#tablaModeloPmt_filter');
+                const $input  = $filter.find('input[type="search"]');
+
+                if ($filter.find('.dt-clear-btn').length === 0) {
+
+                  $filter.css('position','relative');
+
+                  const $btn = $('<i class="fa fa-times dt-clear-btn"></i>');
+
+                  $btn.css({
+                    position: 'absolute',
+                    right: '10px',
+                    top: '35%',
+                    transform: 'translateY(-50%)',
+                    cursor: 'pointer',
+                    color: '#C42306',
+                    fontSize: '16px',
+                    display: 'none'
+                  });
+
+                  $filter.append($btn);
+
+                  // Click limpiar
+                  $btn.on('click', () => {
+                    $input.val('');
+                    this.dt.search('').draw();
+                    $btn.hide();
+                    $input.focus();
+                  });
+
+                  // Mostrar / ocultar según contenido
+                  $input.on('keyup change input', function(){
+                    if ($(this).val().length > 0) {
+                      $btn.show();
+                    } else {
+                      $btn.hide();
+                    }
+                  });
+                }
+              }
+
+
+            //+++
+     
 
             this.dt.clear();
             this.modelos.forEach(m => {
@@ -940,6 +1051,91 @@ const appModeloPmt = new Vue({
       document.body.removeChild(ta);
     },
 
+    abrirModalFavoritos() {
+          $('#modalFavoritosPmt')
+            .off('shown')
+            .on('shown', () => this.listarFavoritos());
+
+          $('#modalFavoritosPmt').modal('show');
+        },
+
+        listarFavoritos() {
+
+          axios.get(`${this.apphost}/tipo_pmt/listar`)
+            .then(r => {
+
+              this.favoritos = (r.data || []).filter(x => x.is_favorito == 1);
+
+              if (this.dtFavoritos) {
+                this.dtFavoritos.clear().destroy();
+                this.dtFavoritos = null;
+              }
+
+              this.$nextTick(() => {
+
+                this.dtFavoritos = $('#tablaFavoritosPmt').DataTable({
+                  dom:'frtip',
+                  order:[[0,'desc']]
+                });
+
+                this.favoritos.forEach(t => {
+
+                  this.dtFavoritos.row.add([
+                    t.tipo_pmt_id,
+
+                    `<span class="pill-fav js-select-fav" data-desc="${this.esc(t.descripcion)}">
+                      ${this.esc(t.descripcion)}
+                    </span>`,
+
+                    `<button class="btn btn-mini btn-danger js-remove-fav" 
+                             data-id="${t.tipo_pmt_id}">
+                       Eliminar
+                     </button>`
+                  ]);
+                });
+
+                this.dtFavoritos.draw(false);
+
+                const self = this;
+
+                $('#tablaFavoritosPmt tbody')
+                  .off()
+
+                  // CLICK EN PILL
+                  .on('click', '.js-select-fav', function(e){
+                    e.preventDefault();
+                    const desc = $(this).data('desc');
+
+                    const $input = $('#tablaModeloPmt_filter input[type="search"]');
+
+                    $input.val(desc).trigger('input');
+                    self.dt.search(desc).draw();
+
+                    $('#modalFavoritosPmt').modal('hide');
+                  })
+
+                  // CLICK EN ELIMINAR
+                  .on('click', '.js-remove-fav', function(e){
+                    e.preventDefault();
+                    const id = $(this).data('id');
+
+                    apprise('¿Desea quitar este tipo de favoritos?', {confirm:true}, ok=>{
+                      if (!ok) return;
+
+                      axios.post(`${self.apphost}/tipo_pmt/favorito`, {
+                        tipo_pmt_id:id
+                      })
+                      .then(()=>{
+                        self.listarFavoritos();
+                        self.cargarTipos();
+                      });
+                    });
+                  });
+              });
+            });
+        },
+
+
 
 
 
@@ -1127,59 +1323,96 @@ const appModeloPmt = new Vue({
     },
 
     listarTipos() {
-      axios.get(`${this.apphost}/tipo_pmt/listar`)
-        .then(r => {
-          this.tipos = r.data || [];
+        axios.get(`${this.apphost}/tipo_pmt/listar`)
+          .then(r => {
+            this.tipos = r.data || [];
 
-          if (this.dtTipos) {
-            this.dtTipos.clear().destroy();
-            this.dtTipos = null;
-          }
+            if (this.dtTipos) {
+              this.dtTipos.clear().destroy();
+              this.dtTipos = null;
+            }
 
-          this.$nextTick(() => {
-            this.dtTipos = $('#tablaTiposPmt').DataTable({
-              dom: 'frtip',
-              order: [[0, 'desc']]
-            });
+            this.$nextTick(() => {
 
-            this.tipos.forEach(t => {
-              this.dtTipos.row.add([
-                t.tipo_pmt_id,
-                this.esc(t.descripcion),
-                `
-                <div class="btn-group">
-                  <button class="btn btn-mini btn-primary dropdown-toggle" data-toggle="dropdown">
-                    Opciones <span class="caret"></span>
-                  </button>
-                  <ul class="dropdown-menu">
-                    <li><a href="#" class="editar-tipo" data-id="${t.tipo_pmt_id}">Editar</a></li>
-                    <li><a href="#" class="eliminar-tipo" data-id="${t.tipo_pmt_id}">Eliminar</a></li>
-                  </ul>
-                </div>
-                `
-              ]);
-            });
-
-            this.dtTipos.draw(false);
-
-            const self = this;
-            $('#tablaTiposPmt tbody')
-              .off()
-              .on('click', 'a.editar-tipo', function(e){
-                e.preventDefault();
-                const id = $(this).data('id');
-                const it = self.tipos.find(x => x.tipo_pmt_id == id);
-                if (it) self.abrirEditarTipo(it);
-              })
-              .on('click', 'a.eliminar-tipo', function(e){
-                e.preventDefault();
-                const id = $(this).data('id');
-                const it = self.tipos.find(x => x.tipo_pmt_id == id);
-                if (it) self.eliminarTipo(it);
+              this.dtTipos = $('#tablaTiposPmt').DataTable({
+                dom: 'frtip',
+                order: [[0, 'desc']]
               });
+
+              this.tipos.forEach(t => {
+
+                const favIcon = (t.is_favorito == 1)
+                  ? '<i class="fa fa-heart" style="color:red;"></i>'
+                  : '';
+
+                this.dtTipos.row.add([
+                  t.tipo_pmt_id,
+                  favIcon,
+                  this.esc(t.descripcion),
+                  `
+                  <div class="btn-group">
+                    <button class="btn btn-mini btn-primary dropdown-toggle" data-toggle="dropdown">
+                      Opciones <span class="caret"></span>
+                    </button>
+                    <ul class="dropdown-menu">
+                      <li><a href="#" class="editar-tipo" data-id="${t.tipo_pmt_id}">Editar</a></li>
+                      <li><a href="#" class="favorito-tipo" data-id="${t.tipo_pmt_id}" data-fav="${t.is_favorito}">
+                        Favorito
+                      </a></li>
+                      <li><a href="#" class="eliminar-tipo" data-id="${t.tipo_pmt_id}">Eliminar</a></li>
+                    </ul>
+                  </div>
+                  `
+                ]);
+              });
+
+              this.dtTipos.draw(false);
+
+              const self = this;
+
+              $('#tablaTiposPmt tbody')
+                .off()
+
+                .on('click', 'a.editar-tipo', function(e){
+                  e.preventDefault();
+                  const id = $(this).data('id');
+                  const it = self.tipos.find(x => x.tipo_pmt_id == id);
+                  if (it) self.abrirEditarTipo(it);
+                })
+
+                .on('click', 'a.favorito-tipo', function(e){
+                  e.preventDefault();
+
+                  const id  = $(this).data('id');
+                  const fav = parseInt($(this).data('fav'));
+
+                  const mensaje = (fav == 1)
+                    ? '¿Quitar de favoritos este tipo?'
+                    : '¿Marcar como favorito este tipo?';
+
+                  apprise(mensaje, {confirm:true}, ok => {
+                    if (!ok) return;
+
+                    axios.post(`${self.apphost}/tipo_pmt/favorito`, {
+                      tipo_pmt_id: id
+                    })
+                    .then(() => {
+                      self.listarTipos();
+                      self.cargarTipos();
+                    });
+                  });
+                })
+
+                .on('click', 'a.eliminar-tipo', function(e){
+                  e.preventDefault();
+                  const id = $(this).data('id');
+                  const it = self.tipos.find(x => x.tipo_pmt_id == id);
+                  if (it) self.eliminarTipo(it);
+                });
+            });
           });
-        });
-    },
+      },
+
 
     abrirEditarTipo(t) {
       this.tipoForm = { ...t };

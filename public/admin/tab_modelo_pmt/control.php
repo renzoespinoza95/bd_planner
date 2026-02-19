@@ -481,3 +481,42 @@ Flight::route('POST /tipo_pmt/crear', function() {
   ]);
 });
 
+
+Flight::route('POST /tipo_pmt/favorito', function() {
+
+  DB::query("SET NAMES 'utf8mb4'");
+
+  $data = Flight::request()->data->getData();
+  $id = intval($data['tipo_pmt_id'] ?? 0);
+
+  if ($id <= 0) {
+    Flight::json(['status'=>'error','msg'=>'ID inválido'], 400);
+    return;
+  }
+
+  $row = DB::queryFirstRow(
+    "SELECT is_favorito FROM tipo_pmt WHERE tipo_pmt_id=%i",
+    $id
+  );
+
+  if (!$row) {
+    Flight::json(['status'=>'error','msg'=>'Registro no encontrado'], 404);
+    return;
+  }
+
+  $nuevo = ($row['is_favorito'] == 1) ? 0 : 1;
+
+  DB::update(
+    'tipo_pmt',
+    ['is_favorito' => $nuevo],
+    "tipo_pmt_id=%i",
+    $id
+  );
+
+  Flight::json([
+    'status' => 'ok',
+    'is_favorito' => $nuevo
+  ]);
+});
+
+
