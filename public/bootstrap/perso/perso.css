@@ -12,7 +12,7 @@
 
 .modal.modal-full .modal-body {
   max-height: none;                 /* quitar límite de 400px en BS2 */
-  height: calc(100vh - 180px);      /* header + footer aprox. */
+  height: calc(100vh - 250px);      /* header + footer aprox. */
   overflow: auto;
 }
 
