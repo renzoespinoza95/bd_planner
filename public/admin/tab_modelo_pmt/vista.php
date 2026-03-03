@@ -64,11 +64,11 @@
     <table id="tablaModeloPmt" class="table table-bordered table-striped">
       <thead>
         <tr>
-          <th style="width:70px;">ID</th>
+          <th>ID</th>
           <th>Img</th>
-          <th style="width:70px;">TIPO</th>
-          <th style="width:200px;">Desc 01</th>     
-          <th style="width:70px;">Acciones</th>
+          <th>TIPO</th>
+          <th>Desc 01</th>     
+          <th>Acciones</th>
         </tr>
       </thead>
       <tbody>
@@ -114,7 +114,12 @@
     <!-- Modal Detalle -->
     <div id="modalDetalleModelo" class="modal hide fade modal-full" tabindex="-1">
       <div class="modal-header">
-        <h3>Detalle del Modelo</h3>
+        <h3>
+          Detalle del Modelo
+          <span v-if="detalle.desc01">
+            — {{ detalle.desc01 }}
+          </span>
+        </h3>
       </div>
 
       <div class="modal-body">
@@ -124,6 +129,9 @@
       <div class="modal-footer">
         <button class="btn btn-info" @click="copiarPromptDetalle">
           <i class="fa fa-copy"></i> Copiar
+        </button>
+        <button class="btn btn-primary" @click="editarDesdeDetalle">
+          <i class="fa fa-pencil"></i> Editar
         </button>
         <button class="btn" data-dismiss="modal">Cerrar</button>
       </div>
@@ -215,7 +223,12 @@
 
     <!-- Modal Editar -->
     <div id="modalEditarModelo" class="modal hide fade modal-full" tabindex="-1">
-      <div class="modal-header"><h3>Editar Modelo</h3></div>
+      <h3>
+        Editar Modelo
+        <span v-if="ultimaActualizacion" style="font-size:14px; color:#888;">
+          — {{ ultimaActualizacion }}
+        </span>
+      </h3>
       <div class="modal-body">
 
         <div class="row-fluid">
@@ -271,6 +284,9 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-primary" @click="guardarEdicion">Guardar</button>
+        <button class="btn btn-success" @click="actualizarSinCerrar">
+            <i class="fa fa-refresh"></i> Actualizar
+        </button>        
         <button class="btn" data-dismiss="modal" @click="destroySn('editar')">Cancelar</button>
       </div>
     </div>
@@ -403,6 +419,7 @@ const appModeloPmt = new Vue({
     dtTipos: null,
     tipoForm: { tipo_pmt_id: 0, descripcion: '' },
     modelos: [],
+    ultimaActualizacion: null,
     tipoOptions: [],
     dt: null,
     fotoForm: { modelo_pmt_id: 0, foto: '' },
@@ -448,7 +465,8 @@ const appModeloPmt = new Vue({
                 scrollX: true,
                 scrollY: '500px',
                 dom: 'frtip',
-                order:[[0,'desc']]
+                order:[[0,'desc']],
+                
               });
 
               const self = this;
@@ -716,6 +734,51 @@ const appModeloPmt = new Vue({
         if (this._fotoDragOver)     ta.removeEventListener('dragover', this._fotoDragOver);
         this._fotoPasteHandler = this._fotoDropHandler = this._fotoDragOver = null;
       },
+
+      actualizarSinCerrar() {
+
+        if (!this.form.desc01 || !this.form.desc01.trim()) {
+          return apprise('Desc 01 es obligatorio');
+        }
+
+        const tipoId = this.form.tipo_pmt
+          ? Number(this.form.tipo_pmt.tipo_pmt_id)
+          : 0;
+
+        if (!tipoId) {
+          return apprise('Seleccione un Tipo PMT');
+        }
+
+        const fd = new FormData();
+        fd.append('modelo_pmt_id', String(this.form.modelo_pmt_id));
+        fd.append('desc01', this.form.desc01);
+        fd.append('tipo_pmt_id', tipoId);
+        fd.append('prompt', this.form.prompt || '');
+
+        if (this.form.img_file instanceof File) {
+          fd.append('img', this.form.img_file);
+        }
+
+        $.blockUI({ message: '<h4>Actualizando…</h4>' });
+
+        axios.post(`${this.apphost}/modelo_pmt/editar`, fd, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        })
+        .then(() => {
+
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2,'0');
+          const mm = String(now.getMinutes()).padStart(2,'0');
+          const ss = String(now.getSeconds()).padStart(2,'0');
+
+          this.ultimaActualizacion = `Actualizado a las ${hh}:${mm}:${ss}`;
+
+        })
+        .finally(() => {
+          $.unblockUI();
+          this.listar();
+        });
+      },      
 
       onFotoCrearPaste(e) {
         const cd = e.clipboardData || window.clipboardData;
@@ -1443,6 +1506,15 @@ const appModeloPmt = new Vue({
       this.tipoNuevo = { descripcion: '' };
       $('#modalTiposPmt').modal('hide');
       $('#modalCrearTipoPmt').modal('show');
+    },
+
+    editarDesdeDetalle() {
+      const modelo = { ...this.detalle };
+      $('#modalDetalleModelo').modal('hide');
+
+      setTimeout(() => {
+        this.abrirModalEditar(modelo);
+      }, 300);
     },
 
     guardarTipoNuevo() {

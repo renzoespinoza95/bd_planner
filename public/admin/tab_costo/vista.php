@@ -292,6 +292,18 @@
 
     </div>
 
+    <div style="margin-bottom:15px;
+                font-weight:bold;
+                color:#F6CB00;
+                font-size:14px;">
+
+      Total gastos:
+      <span style="color:#ff7675;">
+        {{ totalGastos.toFixed(2) }}
+      </span>
+
+    </div>    
+
 
     <table class="table table-bordered table-striped">
       <thead>
@@ -720,7 +732,14 @@ new Vue({
     nombreMes(){
       return new Date(this.anio,this.mes-1)
         .toLocaleString('default',{month:'long'});
+    },
+
+    totalGastos(){
+      return this.listaGastos.reduce((acc,g)=>{
+        return acc + Number(g.monto);
+      },0);
     }
+
   },
 
   methods:{
@@ -1172,15 +1191,24 @@ new Vue({
     },
 
     guardarEdicionGasto(){
+
       axios.post(apphost+'/vida/gasto/editar',
         this.formGasto
       ).then(()=>{
-        $('#modalEditarGasto').modal('hide');
-        this.cargarListaGastos();
-        this.cargarResumen(); // 🔥 importante
-      });
-    },
 
+        $('#modalEditarGasto').modal('hide');
+
+        this.cargarListaGastos();
+        this.cargarResumen();
+
+        // 🔥 volver a abrir lista
+        setTimeout(()=>{
+          $('#modalListaGastos').modal('show');
+        },300);
+
+      });
+
+    },
     confirmarEliminarGasto(g){
       apprise('¿Eliminar gasto?', {confirm:true}, ok=>{
         if(!ok) return;

@@ -23,11 +23,9 @@
     boot::font_awesome();
     boot::jquery2();
     boot::js();
-    boot::facebox();
     boot::apprise();
     boot::block_ui();
     boot::perso();
-    boot::notify();
     h2::todohost($apphost, $varhost);
     boot::datatables();
     boot::summernote();
