@@ -524,3 +524,43 @@ function dd($value, $name = "") {
 function poke() {
     return util::ok();
 }
+
+// Usa la misma clave en Base64 (32 bytes al decodificar)
+function barsi_key(): string {
+    $b64 = BARSI_AES_KEY_B64;
+    $key = base64_decode($b64, true);
+    if ($key === false || strlen($key) !== 32) {
+        throw new RuntimeException('BARSI_AES_KEY_B64 inválida: se requieren 32 bytes al decodificar.');
+    }
+    return $key;
+}
+
+function enc_barsi(string $texto): string {
+    $key = barsi_key();
+    $iv = random_bytes(12); // 96-bit IV
+    $cipher = 'aes-256-gcm';
+    $tag = '';
+    $ciphertext = openssl_encrypt($texto, $cipher, $key, OPENSSL_RAW_DATA, $iv, $tag);
+    if ($ciphertext === false) {
+        throw new RuntimeException('Fallo en openssl_encrypt');
+    }
+    // Unificamos formato con Python/TS: Base64(iv || ciphertext || tag)
+    return base64_encode($iv . $ciphertext . $tag);
+}
+
+function des_barsi(string $tokenB64): string {
+    $key = barsi_key();
+    $raw = base64_decode($tokenB64, true);
+    if ($raw === false || strlen($raw) < 12 + 16) {
+        throw new RuntimeException('Token inválido');
+    }
+    $iv = substr($raw, 0, 12);
+    $tag = substr($raw, -16);                 // 128-bit tag al final
+    $ciphertext = substr($raw, 12, -16);      // medio: solo ciphertext
+    $cipher = 'aes-256-gcm';
+    $plaintext = openssl_decrypt($ciphertext, $cipher, $key, OPENSSL_RAW_DATA, $iv, $tag);
+    if ($plaintext === false) {
+        throw new RuntimeException('Fallo en openssl_decrypt (tag/clave/token inválidos)');
+    }
+    return $plaintext;
+}    

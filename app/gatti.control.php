@@ -16,3 +16,5 @@ require_once VARPATH."/public/admin/tab_costo/control.php";
 require_once VARPATH."/public/admin/tab_menu/control.php";
 require_once VARPATH."/public/admin/tab_pagweb/control.php";
 require_once VARPATH."/html/control.php";
+require_once VARPATH."/public/admin/login/app.php";
+require_once VARPATH."/public/admin/mud_apunte/app.php";
