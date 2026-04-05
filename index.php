@@ -13,11 +13,7 @@ require_once VARPATH."/inc/config.inc.php";
 require_once VARPATH."/classes/util.class.php";
 require_once VARPATH."/classes/h2.class.php";
 require_once VARPATH."/classes/Meekrodb2.class.php";
-require_once VARPATH."/classes/paginator.class.php";
-require_once VARPATH."/classes/amarilis.class.php";
 require_once VARPATH."/classes/Mustache.class.php";
-// require_once VARPATH."/vendor/PHPExcel/Classes/PHPExcel.php";
-require_once VARPATH."/classes/Lorem.class.php";
 require_once VARPATH."/classes/boot.class.php";
 require_once VARPATH."/classes/commons.php";
 

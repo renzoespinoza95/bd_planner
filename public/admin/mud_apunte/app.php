@@ -344,7 +344,8 @@ Flight::route('POST /app/modelos/buscar', function () {
                 ' ',
                 m.desc01 COLLATE utf8mb4_unicode_ci
         ) LIKE %s
-        ORDER BY m.modelo_pmt_id DESC",
+        ORDER BY m.modelo_pmt_id DESC
+        LIMIT 0,100",
         $buscar
     );
 

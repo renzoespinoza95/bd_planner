@@ -94,7 +94,7 @@ Flight::route('POST /coral/login', function () {
 
         Flight::json([
             'status' => 'error',
-            'msg'    => 'Error interno del servidor ' . $e
+            'msg'    => 'Error interno del servidor '
         ], 500);
     }
 });
