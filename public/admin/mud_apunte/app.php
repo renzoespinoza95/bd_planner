@@ -222,15 +222,18 @@ Flight::route('GET /app/detalleModelo/@modelo_pmt_id', function($modelo_pmt_id){
 
     $row = DB::queryFirstRow(
         "SELECT
-            modelo_pmt_id,
-            desc01,
-            desc02,
-            prompt,
-            img,
-            tipo_pmt_id,
-            fecha_creacion
-        FROM modelo_pmt
-        WHERE modelo_pmt_id = %i",
+            m.modelo_pmt_id,
+            m.desc01,
+            m.desc02,
+            m.prompt,
+            m.img,
+            m.tipo_pmt_id,
+            t.descripcion AS tipo_pmt_descripcion,
+            m.fecha_creacion
+        FROM modelo_pmt m
+        LEFT JOIN tipo_pmt t 
+            ON t.tipo_pmt_id = m.tipo_pmt_id
+        WHERE m.modelo_pmt_id = %i",
         $modelo_pmt_id
     );
 
