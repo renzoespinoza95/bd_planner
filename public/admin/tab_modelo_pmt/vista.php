@@ -38,7 +38,43 @@
     background:#ffe680;
   }
 
+.badge-actualizado {
+  margin-left: 10px;
+  font-size: 12px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  color: #000;
+  font-weight: bold;
+  display: inline-block;
+  transition: all 0.2s ease;
+}
 
+/* 🎨 COLORES */
+.badge-naranja {
+  background: #ff5f00; /* naranja fosfo */
+}
+
+.badge-amarillo {
+  background: #ffe600;
+}
+
+.badge-verde {
+  background: #39ff14; /* verde fosfo */
+}
+
+/* 💥 ANIMACIÓN VIBRAR */
+@keyframes vibrar {
+  0% { transform: translate(0); }
+  20% { transform: translate(-2px, 2px); }
+  40% { transform: translate(2px, -2px); }
+  60% { transform: translate(-2px, 1px); }
+  80% { transform: translate(2px, 1px); }
+  100% { transform: translate(0); }
+}
+
+.vibrar {
+  animation: vibrar 0.15s infinite;
+}
 </style>
 
 <div class="row-fluid" id="appModeloPmt">
@@ -225,8 +261,9 @@
     <div id="modalEditarModelo" class="modal hide fade modal-full" tabindex="-1">
       <h3>
         Editar Modelo
-        <span v-if="ultimaActualizacion" style="font-size:14px; color:#888;">
-          — {{ ultimaActualizacion }}
+        <span v-if="ultimaActualizacion"
+              :class="['badge-actualizado', colorBadge, animarBadge ? 'vibrar' : '']">
+          {{ ultimaActualizacion }}
         </span>
       </h3>
       <div class="modal-body">
@@ -421,6 +458,8 @@ const appModeloPmt = new Vue({
     modelos: [],
     ultimaActualizacion: null,
     tipoOptions: [],
+    colorBadge: '',
+    animarBadge: false,
     dt: null,
     fotoForm: { modelo_pmt_id: 0, foto: '' },
     snFotoInit: false,
@@ -772,6 +811,18 @@ const appModeloPmt = new Vue({
           const ss = String(now.getSeconds()).padStart(2,'0');
 
           this.ultimaActualizacion = `Actualizado a las ${hh}:${mm}:${ss}`;
+
+          // 🎲 colores random
+          const colores = ['badge-naranja', 'badge-amarillo', 'badge-verde'];
+          this.colorBadge = colores[Math.floor(Math.random() * colores.length)];
+
+          // 💥 activar vibración
+          this.animarBadge = true;
+
+          // 🛑 detener después de 3 segundos
+          setTimeout(() => {
+            this.animarBadge = false;
+          }, 3000);
 
         })
         .finally(() => {

@@ -1,7 +1,6 @@
 <?php include $path_public . "/admin/header.php"; ?>
 <body>
 <?php
-boot::select2();
 boot::vuejs2();
 boot::datatables();
 boot::apprise();

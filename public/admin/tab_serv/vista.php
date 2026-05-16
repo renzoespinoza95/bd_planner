@@ -14,28 +14,38 @@
       <h3 style="margin-top:0;">Seleccionar rango</h3>
 
       <div class="row-fluid">
+
         <!-- Calendario -->
         <div class="span4">
-          <label style="display:block;margin-bottom:6px;">Fecha</label>
+          <label style="display:block;margin-bottom:6px;">
+            Fecha
+          </label>
+
           <div id="cal"></div>
         </div>
 
         <!-- Hora + botón -->
         <div class="span8">
+
           <div class="row-fluid" style="margin-top:10px;">
+
             <div class="span6">
+
               <label for="selHora">
                 Hora de inicio
-                <span class="muted s2txt" data-for="selHora"></span>
               </label>
-              <select id="selHora" class="select2" style="width:100%;">
-                <!-- horas en punto -->
+
+              <select
+                id="selHora"
+                v-model="horaSel"
+                style="width:100%;">
+
                 <option value="00:00:00">00:00</option>
                 <option value="01:00:00">01:00</option>
                 <option value="02:00:00">02:00</option>
                 <option value="03:00:00">03:00</option>
                 <option value="04:00:00">04:00</option>
-                <option value="05:00:00" selected>05:00</option>
+                <option value="05:00:00">05:00</option>
                 <option value="06:00:00">06:00</option>
                 <option value="07:00:00">07:00</option>
                 <option value="08:00:00">08:00</option>
@@ -54,209 +64,716 @@
                 <option value="21:00:00">21:00</option>
                 <option value="22:00:00">22:00</option>
                 <option value="23:00:00">23:00</option>
+
               </select>
+
             </div>
 
+            <!-- =========================
+                 BOTONES
+            ========================= -->
             <div class="span6">
+
               <label>&nbsp;</label>
-              <button class="btn btn-large btn-inverse btn-block" @click="graficar">
+
+              <button
+                class="btn btn-large btn-inverse btn-block"
+                @click="graficar">
+
                 GRAFICAR
+
               </button>
+
+              <button
+                class="btn btn-large btn-success btn-block"
+                style="margin-top:10px;"
+                @click="toggleMonitoreo">
+
+                {{ monitoreando ? 'DETENER MONITOREO' : 'MONITOREAR' }}
+
+              </button>
+
             </div>
+
           </div>
 
         </div>
+
       </div>
 
     </div>
   </div>
+
+  <!-- =====================================
+     MODAL ERROR MONITOR
+===================================== -->
+<div
+  id="modalErrorMonitor"
+  class="modal hide fade"
+  tabindex="-1"
+  role="dialog"
+  aria-hidden="true">
+
+  <div class="modal-header" style="background:#c0392b;color:#fff;">
+
+    <h3 style="margin:0;">
+      ⚠ ERROR SERVIDOR
+    </h3>
+
+  </div>
+
+  <div class="modal-body">
+
+    <p
+      id="txtErrorMonitor"
+      style="
+        font-size:18px;
+        text-align:center;
+        margin:20px 0;
+      ">
+
+      Error servidor
+
+    </p>
+
+  </div>
+
+</div>
+
 </div>
 
 <style>
-  /* que el botón ocupe todo (BS 2.3.2 no lo trae en todos los builds) */
-  .btn-block { display:block; width:100%; }
-  /* canvas responsivo */
-  #chartWrap canvas { width:100% !important; height:100% !important; }
-  /* borde al día seleccionado (igual al ejemplo que usas) */
-  .supercal td.dia-seleccionado {
-    border:2px solid #007BFF !important; border-radius:50% !important;
-    color:#007BFF !important; font-weight:bold;
+
+  .btn-block{
+    display:block;
+    width:100%;
   }
+
+  #chartWrap canvas{
+    width:100% !important;
+    height:100% !important;
+  }
+
+  .supercal td.dia-seleccionado{
+    border:2px solid #007BFF !important;
+    border-radius:50% !important;
+    color:#007BFF !important;
+    font-weight:bold;
+  }
+
+  #selHora{
+    height:40px;
+    font-size:16px;
+  }
+
 </style>
 
 <script>
-/* =========================
-   APP (Vue 2 standalone)
-   ========================= */
+
 new Vue({
+
   el: '#appLog',
+
   data: {
-    apphost: window.apphost || '',     // <- usa tu global existente
-    fechaSel: null,                    // Date()
+
+    apphost: window.apphost || '',
+
+    fechaSel: null,
+
     horaSel: '05:00:00',
+
     chart: null,
-    dataset: []                        // {x: Date/string, y: Number}
+
+    dataset: [],
+
+    monitoreando: false,
+
+    monitorInterval: null,
+
+    monitorInicio: null
+
   },
+
   methods: {
-    /* Inicializa calendario Supercal */
-    initCalendar(dateObj) {
+
+    initCalendar(dateObj){
+
       const self = this;
-      // limpia e init
-      $('#cal').off('dateselect').empty();
+
+      $('#cal')
+        .off('dateselect')
+        .empty();
+
       $('#cal').supercal({
+
         mode: 'widget',
-        weekStart: 0,            // lunes
+
+        weekStart: 0,
+
         format: 'Y-m-d',
+
         todayButton: true,
+
         date: dateObj
+
       });
 
-      // seleccionar fecha
       $('#cal').on('dateselect', function(e, d){
+
         self.fechaSel = d;
+
         self.marcarSeleccion(d);
+
       });
 
-      // set default
       this.fechaSel = dateObj;
+
       this.marcarSeleccion(dateObj);
+
     },
 
     marcarSeleccion(d){
-      // pinta el td del día
+
       $('#cal td').removeClass('dia-seleccionado');
+
       const day = d.getDate();
+
       $('#cal td').filter(function(){
+
         return parseInt($(this).text(),10) === day
             && !$(this).hasClass('old')
             && !$(this).hasClass('new');
+
       }).addClass('dia-seleccionado');
+
     },
 
-    /* Select2 genérico + texto en label */
-    initSelect2All(ctx) {
-      const self = this;
-      const $ctx = ctx ? $(ctx) : $(document);
-      $ctx.find('select.select2').each(function(){
-        const $sel   = $(this);
-        const selId  = $sel.attr('id');
-        const $label = $('span.s2txt[data-for="'+selId+'"]');
+    async graficar(){
 
-        if ($sel.data('select2')) $sel.select2('destroy');
-        $sel.select2({ allowClear:true, width:'resolve', placeholder: 'Seleccione…' });
+      if(!this.fechaSel){
+        this.fechaSel = new Date();
+      }
 
-        const refreshTxt = () => {
-          const t = $sel.find('option:selected').text() || '';
-          $label.text(t ? ' — ' + t : '');
-          if (selId === 'selHora') { self.horaSel = $sel.val() || '00:00:00'; }
-        };
-
-        $sel.off('change.s2lbl').on('change.s2lbl', refreshTxt);
-        refreshTxt();
-      });
-    },
-
-    /* Carga datos del endpoint y pinta/actualiza Chart.js */
-    async graficar() {
-      if (!this.fechaSel) this.fechaSel = new Date();
       const y = this.fechaSel.getFullYear();
+
       const m = ('0'+(this.fechaSel.getMonth()+1)).slice(-2);
-      const d = ('0'+ this.fechaSel.getDate()).slice(-2);
+
+      const d = ('0'+this.fechaSel.getDate()).slice(-2);
 
       const start = `${y}-${m}-${d} ${this.horaSel}`;
 
-      // bloqueo opcional
       $.blockUI({
+
         message:'<h4>Cargando…</h4>',
-        css:{border:'none',padding:'15px',background:'#000',opacity:.6,color:'#fff'}
+
+        css:{
+          border:'none',
+          padding:'15px',
+          background:'#000',
+          opacity:.6,
+          color:'#fff'
+        }
+
       });
 
       try {
-        const { data } = await axios.get(apphost + '/scatter_plot', { params:{ start }});
-        // Espera: [{fecha_check, tiempo_total_ms}, ...]
+
+        const { data } = await axios.get(
+
+          apphost + '/scatter_plot',
+
+          {
+            params:{ start }
+          }
+
+        );
+
         this.dataset = (data || []).map(r => ({
-          x: r.fecha_check,      // Chart.js (time) reconoce ISO
+
+          x: r.fecha_check,
+
           y: Number(r.tiempo_total_ms)
+
         }));
-        this.renderChart();
-      } catch (e) {
+
+        this.renderChart(false);
+
+      } catch(e){
+
         console.error(e);
+
         apprise && apprise('No se pudo cargar el gráfico');
+
       } finally {
+
         $.unblockUI();
+
       }
+
     },
 
-    renderChart() {
-  const ctx = document.getElementById('scatterChart').getContext('2d');
+    mostrarErrorModal(msg){
+
+  $('#txtErrorMonitor').html(
+    '🚨 ' + msg
+  );
+
+  $('#modalErrorMonitor').modal({
+
+    backdrop:false,
+
+    keyboard:false
+
+  });
+
+  setTimeout(() => {
+
+    $('#modalErrorMonitor').modal('hide');
+
+  }, 4000);
+
+},
+
+    async ejecutarPolling(){
+
+  try {
+
+    const { data } = await axios.get(
+      apphost + '/runrun'
+    );
+
+    const ahora = new Date();
+
+    /* =========================
+       SI EL SERVER DEVUELVE ERROR
+    ========================= */
+
+    const totalMs = Number(
+
+  data.timings_ms
+    ? data.timings_ms.total
+    : -1
+
+);
+
+    /* ======================================
+       ERROR SERVIDOR
+    ====================================== */
+
+    if(
+
+      data.status === 'error'
+      ||
+      totalMs <= 0
+
+    ){
+
+      this.dataset.push({
+
+        x: ahora,
+
+        y: -1,
+
+        estado: 'ERROR'
+
+      });
+
+      this.mostrarErrorModal(
+
+        '🚨 ERROR SERVIDOR'
+
+      );
+
+    } else {
+
+      this.dataset.push({
+
+        x: ahora,
+
+        y: totalMs,
+
+        estado: data.estado_servidor
+
+      });
+
+    }
+
+    /* =========================
+       SOLO 4 MINUTOS
+    ========================= */
+
+    const limite = new Date(
+
+      ahora.getTime()
+      -
+      (4 * 60 * 1000)
+
+    );
+
+    this.dataset = this.dataset.filter(p => {
+
+      return new Date(p.x) >= limite;
+
+    });
+
+    this.renderChart(true);
+
+  } catch(e){
+
+    console.error(e);
+
+    /* =========================
+       ERROR HTTP / SERVER MUERTO
+    ========================= */
+
+    this.dataset.push({
+
+      x: new Date(),
+
+      y: -1,
+
+      estado: 'OFFLINE'
+
+    });
+
+    this.mostrarErrorModal(
+  'NO RESPONDE EL SERVIDOR'
+);
+
+    this.renderChart(true);
+
+  }
+
+},
+
+    toggleMonitoreo(){
+
+      if(this.monitoreando){
+
+        clearInterval(
+          this.monitorInterval
+        );
+
+        this.monitorInterval = null;
+
+        this.monitoreando = false;
+
+        return;
+      }
+
+      this.monitoreando = true;
+
+      this.dataset = [];
+
+      this.monitorInicio = new Date();
+
+      /* =========================
+         PRIMERA EJECUCIÓN
+      ========================= */
+
+      this.ejecutarPolling();
+
+      /* =========================
+         CADA 2 SEGUNDOS
+      ========================= */
+
+      this.monitorInterval = setInterval(() => {
+
+        this.ejecutarPolling();
+
+      }, 2000);
+
+    },
+
+renderChart(modoTiempoReal = false){
+
+  const ctx = document
+    .getElementById('scatterChart')
+    .getContext('2d');
+
+  /* ======================================
+     COLORES DINÁMICOS POR ESTADO
+  ====================================== */
+
+  const pointColors = this.dataset.map(p => {
+
+    if(p.estado === 'ERROR'){
+      return '#ff0000';
+    }
+
+    if(p.estado === 'OFFLINE'){
+      return '#000000';
+    }
+
+    if(p.estado === 'DEGRADED'){
+      return '#ff9900';
+    }
+
+    if(p.estado === 'DOWN'){
+      return '#990000';
+    }
+
+    return '#00cc66';
+
+  });
+
+  /* ======================================
+     CONFIG
+  ====================================== */
 
   const cfg = {
-    type: 'scatter',
+
+    type: 'line',
+
     data: {
+
       datasets: [{
+
         label: 'Tiempo total (ms)',
+
         data: this.dataset,
-        showLine: false,
-        pointRadius: 3,
-        pointHoverRadius: 5,
-        backgroundColor: 'red' // <- Cambia los puntos a rojo
+
+        fill: false,
+
+        lineTension: 0,
+
+        borderWidth: 2,
+
+        pointRadius: 5,
+
+        pointHoverRadius: 7,
+
+        backgroundColor: 'rgba(0,0,0,0)',
+
+        borderColor: '#4a90e2',
+
+        pointBackgroundColor: pointColors,
+
+        pointBorderColor: '#ffffff',
+
+        pointBorderWidth: 2
+
       }]
+
     },
+
     options: {
+
       responsive: true,
+
       maintainAspectRatio: false,
-      legend: { display: true },
-      tooltips: {
-        callbacks: {
-          label: function(tooltipItem, data){
-            const y = tooltipItem.yLabel;
-            const x = tooltipItem.xLabel;
-            return ` ${y} ms — ${x}`;
-          }
-        }
+
+      animation: false,
+
+      legend: {
+
+        display: true
+
       },
+
+      tooltips: {
+
+        callbacks: {
+
+          label: function(tooltipItem, data){
+
+            const punto = data.datasets[
+              tooltipItem.datasetIndex
+            ].data[
+              tooltipItem.index
+            ];
+
+            const estado = punto.estado || 'UP';
+
+            const y = tooltipItem.yLabel;
+
+            if(
+              estado === 'ERROR'
+              ||
+              estado === 'OFFLINE'
+              ||
+              estado === 'DOWN'
+            ){
+
+              return ' ERROR SERVIDOR';
+
+            }
+
+            return `${y} ms (${estado})`;
+
+          }
+
+        }
+
+      },
+
       scales: {
+
         xAxes: [{
+
           type: 'time',
+
           time: {
-            tooltipFormat: 'YYYY-MM-DD HH:mm',
-            displayFormats: { minute: 'HH:mm', hour: 'HH:mm' }
+
+            tooltipFormat: 'HH:mm:ss',
+
+            unit: modoTiempoReal
+              ? 'second'
+              : 'hour',
+
+            stepSize: modoTiempoReal
+              ? 2
+              : 2,
+
+            displayFormats: {
+
+              second: 'HH:mm:ss',
+
+              minute: 'HH:mm',
+
+              hour: 'HH:mm'
+
+            }
+
           },
-          scaleLabel: { display: true, labelString: 'Fecha y hora' },
-          ticks: { autoSkip: true, maxTicksLimit: 12 }
+
+          ticks: {
+
+            autoSkip: true,
+
+            maxTicksLimit: modoTiempoReal
+              ? 120
+              : 12
+
+          },
+
+          scaleLabel: {
+
+            display: true,
+
+            labelString: 'Hora'
+
+          }
+
         }],
+
         yAxes: [{
-          scaleLabel: { display: true, labelString: 'Tiempo total (ms)' },
-          ticks: { beginAtZero: true }
+
+          ticks: {
+
+            beginAtZero: false,
+
+            suggestedMin: -5,
+
+            callback: function(value){
+
+              if(value < 0){
+                return 'ERROR';
+              }
+
+              return value + ' ms';
+
+            }
+
+          },
+
+          scaleLabel: {
+
+            display: true,
+
+            labelString: 'Tiempo total'
+
+          }
+
         }]
+
       }
+
     }
+
   };
 
-  if (this.chart) {
-    this.chart.data.datasets[0].data = this.dataset;
-    this.chart.data.datasets[0].backgroundColor = 'red'; // <- Asegura que se actualice
+  /* ======================================
+     UPDATE
+  ====================================== */
+
+  if(this.chart){
+
+    this.chart.data.datasets[0].data =
+      this.dataset;
+
+    this.chart.data.datasets[0]
+      .pointBackgroundColor =
+      pointColors;
+
+    this.chart.options
+      .scales
+      .xAxes[0]
+      .time
+      .unit = modoTiempoReal
+        ? 'second'
+        : 'hour';
+
+    this.chart.options
+      .scales
+      .xAxes[0]
+      .time
+      .stepSize = modoTiempoReal
+        ? 2
+        : 2;
+
     this.chart.update();
+
   } else {
-    this.chart = new Chart(ctx, cfg);
+
+    this.chart = new Chart(
+      ctx,
+      cfg
+    );
+
   }
+
 }
+
   },
 
-  mounted() {
-    // inicia calendario hoy y select2
-    const hoy = new Date();
-    this.initCalendar(hoy);
-    this.initSelect2All(document);
+  mounted(){
 
-    // grafica de arranque (hoy + hora por defecto del select)
+    const hoy = new Date();
+
+    this.initCalendar(hoy);
+
     this.graficar();
 
-    // Botón “Hoy” del supercal (si lo usas)
-    $('#cal').on('click', 'button.supercal-today', () => {
-      const today = new Date();
-      $('#cal').trigger('dateselect', [ today ]);
-    });
+    $('#cal').on(
+      'click',
+      'button.supercal-today',
+      () => {
+
+        const today = new Date();
+
+        $('#cal').trigger(
+          'dateselect',
+          [ today ]
+        );
+
+      }
+    );
+
+  },
+
+  beforeDestroy(){
+
+    if(this.monitorInterval){
+
+      clearInterval(
+        this.monitorInterval
+      );
+
+    }
+
   }
+
 });
+
 </script>
