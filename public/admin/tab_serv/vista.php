@@ -1,7 +1,7 @@
 <div id="appLog" class="row-fluid">
 
   <!-- ====== GRÁFICO ====== -->
-  <div class="span12">
+  <div class="span12" id="mGrafico">
     <div id="chartWrap" style="height:360px; position:relative;">
       <canvas id="scatterChart"></canvas>
     </div>
@@ -777,3 +777,8 @@ renderChart(modoTiempoReal = false){
 });
 
 </script>
+<style>
+#mGrafico {
+  padding-top: 100px;
+}  
+</style>
