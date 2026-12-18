@@ -1,19 +1,19 @@
-/* 1. Scrollbar del Carrusel Horizontal */
-.imgs-thumb-list-horizontal::-webkit-scrollbar {
-  height: 6px;
+/* 1. Scrollbar del Carrusel Vertical */
+.imgs-thumb-list-vertical::-webkit-scrollbar {
+  width: 6px;
 }
 
-/* 2. Tarjeta de Miniatura */
+/* 2. Tarjeta de Miniatura en Carrusel Vertical */
 .thumb-item {
   position: relative;
-  min-width: 180px;
-  width: 180px;
-  height: 94%;
+  width: 100%;
+  min-height: 155px;
+  height: 155px;
   background: #21252b;
   border: 2px solid #333842;
   border-radius: 6px;
   overflow: hidden;
-  cursor: grab;
+  cursor: pointer;
   user-select: none;
   flex-shrink: 0;
   display: flex;
@@ -23,6 +23,9 @@
 }
 
 /* 3. Estados de Arrastre y Selección de Miniaturas */
+.thumb-item:hover {
+  border-color: #00ff66;
+}
 .thumb-item:active {
   cursor: grabbing;
 }
@@ -31,7 +34,7 @@
   border-color: #00ff66;
 }
 .thumb-item.drag-over {
-  border-left: 3px solid #00ff66;
+  border-top: 3px solid #00ff66;
 }
 .thumb-item.selected {
   border-color: #00ff66;
@@ -98,14 +101,14 @@
   background: #ff2222;
 }
 
-/* 7. Botones de Navegación del Carrusel */
+/* 7. Botones de Navegación Vertical del Carrusel */
 .btn-carousel-nav {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 30px;
-  height: 50px;
-  background-color: rgba(30, 34, 39, 0.85);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 54px;
+  height: 26px;
+  background-color: rgba(30, 34, 39, 0.9);
   color: #00ff66;
   border: 1px solid #333842;
   display: flex;
@@ -120,14 +123,126 @@
   background-color: #00ff66;
   color: #111417;
 }
-.btn-carousel-nav.btn-prev {
-  left: 4px;
+.btn-carousel-nav.btn-up {
+  top: 4px;
 }
-.btn-carousel-nav.btn-next {
-  right: 4px;
+.btn-carousel-nav.btn-down {
+  bottom: 4px;
 }
 
-/* 8. Barras de Desplazamiento Generales */
+/* 8. Visor Lightbox de Imagen Completa */
+.img-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(12, 14, 18, 0.94);
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+
+.img-lightbox-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 54px;
+  padding: 0 20px;
+  background: linear-gradient(to bottom, rgba(17, 20, 23, 0.95), rgba(17, 20, 23, 0));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 3020;
+}
+
+.img-lightbox-info {
+  display: flex;
+  align-items: center;
+  color: #d7dae0;
+  font-size: 13px;
+  overflow: hidden;
+}
+
+.img-lightbox-filename {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 55vw;
+}
+
+.btn-lightbox-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: rgba(255, 77, 77, 0.2);
+  border: 1px solid #ff4d4d;
+  color: #ff4d4d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-lightbox-close:hover {
+  background-color: #ff4d4d;
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+.img-lightbox-stage {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 84px 24px 84px;
+}
+
+.img-lightbox-full {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1px solid #333842;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85);
+  background-color: #16181d;
+}
+
+.btn-lightbox-arrow {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 52px;
+  height: 76px;
+  border-radius: 10px;
+  background-color: rgba(30, 34, 39, 0.88);
+  border: 2px solid #00ff66;
+  color: #00ff66;
+  font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 3020;
+  transition: all 0.2s ease;
+  box-shadow: 0 0 18px rgba(0, 255, 102, 0.25);
+}
+.btn-lightbox-arrow:hover {
+  background-color: #00ff66;
+  color: #111417;
+  transform: translateY(-50%) scale(1.06);
+  box-shadow: 0 0 24px rgba(0, 255, 102, 0.6);
+}
+.btn-lightbox-prev {
+  left: 18px;
+}
+.btn-lightbox-next {
+  right: 18px;
+}
+
+/* 9. Barras de Desplazamiento Generales */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;

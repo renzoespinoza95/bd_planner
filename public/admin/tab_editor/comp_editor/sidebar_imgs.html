@@ -1,24 +1,185 @@
-<!-- Carrusel Lateral con Controles Horizontales -->
-<div class="sidebar-imgs-carousel" id="sidebarImgsCarousel" tabindex="0">
-
-  <!-- Zona Drop / Pegar imagen directo con Clic o CTRL+V -->
-  <div class="btn-paste-img-box" id="btnPasteImgTrigger" tabindex="0" title="Haz clic aquí para pegar imagen del portapapeles o arrastra un archivo">
-    <i class="bi bi-clipboard2-plus-fill paste-icon"></i>
-    <span class="paste-label">Pegar / Arrastrar Imagen</span>
-    <small class="paste-sublabel">(Clic para pegar o suelta aquí)</small>
+<!-- Carrusel Lateral Vertical administrado con Vue 2 Standalone -->
+<div
+  class="sidebar-imgs-carousel"
+  id="appSidebarImgs"
+  tabindex="0"
+  @dragover.prevent="onDragOver"
+  @dragleave.prevent="onDragLeave"
+  @drop.prevent="onDrop"
+>
+  <!-- Zona Drop / Pegar imagen directo con Clic, Arrastrar o CTRL+V -->
+  <div
+    class="btn-paste-img-box"
+    :class="{ dragover: isDraggingOver, 'opacity-75': subiendo }"
+    tabindex="0"
+    title="Haz clic aquí para pegar imagen del portapapeles o arrastra un archivo"
+    @click="pegarDesdeClipboard"
+  >
+    <template v-if="subiendo">
+      <span class="spinner-border spinner-border-sm text-success mb-1" role="status"></span>
+      <span class="paste-label">{{ estadoSubida }}</span>
+      <small class="paste-sublabel">Procesando en servidor...</small>
+    </template>
+    <template v-else>
+      <i class="bi bi-clipboard2-plus-fill paste-icon"></i>
+      <span class="paste-label">Pegar / Arrastrar Imagen</span>
+      <small class="paste-sublabel">(Clic para pegar o suelta aquí)</small>
+    </template>
   </div>
 
-  <!-- Contenedor del Carrusel Horizontal con Flechas -->
-  <div class="carousel-horizontal-wrapper">
-    <button type="button" class="btn-carousel-nav btn-prev" id="btnCarouselPrev" title="Ver anteriores">
+  <!-- Contenedor del Carrusel Vertical con Flechas Arriba / Abajo -->
+  <div class="carousel-vertical-wrapper">
+    <button
+      type="button"
+      class="btn-carousel-nav btn-up"
+      title="Subir en el carrusel"
+      @click="scrollCarrusel(-200)"
+    >
+      <i class="bi bi-chevron-up"></i>
+    </button>
+
+    <div class="imgs-thumb-list-vertical" ref="thumbList">
+      <div
+        v-if="!clipId || clipId <= 0"
+        class="text-center p-3 text-muted"
+        style="font-size: 11px; margin: auto;"
+      >
+        Guarda la pestaña primero para adjuntar imágenes.
+      </div>
+
+      <div
+        v-else-if="cargandoLista"
+        class="text-center p-3 text-muted"
+        style="font-size: 11px; margin: auto;"
+      >
+        <span class="spinner-border spinner-border-sm me-1"></span> Cargando...
+      </div>
+
+      <div
+        v-else-if="imagenes.length === 0"
+        class="text-center p-3 text-muted"
+        style="font-size: 11px; margin: auto;"
+      >
+        Sin imágenes adjuntas. Haz clic arriba para pegar o arrastra una aquí.
+      </div>
+
+      <div
+        v-else
+        v-for="(imgData, index) in imagenes"
+        :key="imgData.mod_img_id"
+        class="thumb-item"
+        :class="{
+          selected: selectedIds.includes(imgData.mod_img_id),
+          dragging: draggedImgId === imgData.mod_img_id,
+          'drag-over': dragOverImgId === imgData.mod_img_id
+        }"
+        draggable="true"
+        title="Clic para ver imagen completa (Ctrl+Clic para seleccionar)"
+        @click="onThumbClick($event, index, imgData)"
+        @dragstart="onThumbDragStart($event, imgData)"
+        @dragend="onThumbDragEnd"
+        @dragover.prevent="onThumbDragOver(imgData)"
+        @dragleave="onThumbDragLeave(imgData)"
+        @drop.prevent.stop="onThumbDrop(imgData)"
+      >
+        <button
+          type="button"
+          class="btn-thumb-copy"
+          title="Copiar imagen al portapapeles"
+          @click.stop="copiarImagenAlPortapapeles(imgData)"
+        >
+          <i class="bi bi-copy"></i>
+        </button>
+
+        <img
+          :src="getUrlVisual(imgData)"
+          :alt="imgData.nombre_archivo"
+          loading="lazy"
+        >
+
+        <button
+          type="button"
+          class="btn-thumb-delete"
+          title="Eliminar imagen"
+          @click.stop="eliminarImagen(imgData)"
+        >
+          <i class="bi bi-trash-fill"></i>
+        </button>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="btn-carousel-nav btn-down"
+      title="Bajar en el carrusel"
+      @click="scrollCarrusel(200)"
+    >
+      <i class="bi bi-chevron-down"></i>
+    </button>
+  </div>
+
+  <!-- Visor Lightbox de Imagen Completa con Flechas Laterales -->
+  <div
+    v-if="imagenVisorActual"
+    class="img-lightbox-overlay"
+    @click.self="cerrarVisor"
+  >
+    <!-- Barra Superior -->
+    <div class="img-lightbox-topbar">
+      <div class="img-lightbox-info">
+        <span class="badge bg-success text-dark fw-bold me-2">
+          {{ visorIndex + 1 }} / {{ imagenes.length }}
+        </span>
+        <span class="img-lightbox-filename">{{ imagenVisorActual.nombre_archivo }}</span>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-info"
+          title="Copiar imagen al portapapeles"
+          @click.stop="copiarImagenAlPortapapeles(imagenVisorActual)"
+        >
+          <i class="bi bi-copy me-1"></i>Copiar
+        </button>
+        <button
+          type="button"
+          class="btn-lightbox-close"
+          title="Cerrar (ESC)"
+          @click.stop="cerrarVisor"
+        >
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Flecha Izquierda -->
+    <button
+      v-if="imagenes.length > 1"
+      type="button"
+      class="btn-lightbox-arrow btn-lightbox-prev"
+      title="Anterior (Flecha Izquierda)"
+      @click.stop="visorAnterior"
+    >
       <i class="bi bi-chevron-left"></i>
     </button>
 
-    <div class="imgs-thumb-list-horizontal" id="imgsThumbList">
-      <!-- Miniaturas dinámicas -->
+    <!-- Imagen Completa -->
+    <div class="img-lightbox-stage" @click.self="cerrarVisor">
+      <img
+        :src="getUrlVisual(imagenVisorActual)"
+        :alt="imagenVisorActual.nombre_archivo"
+        class="img-lightbox-full"
+      >
     </div>
 
-    <button type="button" class="btn-carousel-nav btn-next" id="btnCarouselNext" title="Ver siguientes">
+    <!-- Flecha Derecha -->
+    <button
+      v-if="imagenes.length > 1"
+      type="button"
+      class="btn-lightbox-arrow btn-lightbox-next"
+      title="Siguiente (Flecha Derecha)"
+      @click.stop="visorSiguiente"
+    >
       <i class="bi bi-chevron-right"></i>
     </button>
   </div>

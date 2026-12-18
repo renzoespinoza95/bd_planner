@@ -1,381 +1,494 @@
 // =========================================================================
-// 07. GESTIÓN DE IMÁGENES (CARRUSEL HORIZONTAL, DROP, CLIC-PASTE Y CLIPBOARD)
+// 07. GESTIÓN DE IMÁGENES EN VUE 2 STANDALONE + AXIOS + FLASK (/tk_guardar_img)
 // =========================================================================
 
-let listaImagenesActuales = [];
-let draggedImgId = null;
-
-function getImgsThumbList() {
-  return document.getElementById('imgsThumbList');
-}
-
-function cargarImagenesDelTabActivo() {
-  const container = getImgsThumbList();
-  if (!container) return;
-
-  container.innerHTML = '';
-  listaImagenesActuales = [];
-
-  const tabActual = state.tabs.find(t => t.id === state.activeTabId);
-  const clip_id = tabActual ? parseInt(tabActual.clip_id, 10) : 0;
-
-  if (!clip_id || clip_id <= 0) {
-    container.innerHTML = `
-      <div class="text-center p-3 text-muted" style="font-size: 11px; margin: auto;">
-        Guarda la pestaña primero para adjuntar imágenes.
-      </div>
-    `;
-    return;
-  }
-
-  axios.post(window.apphost + '/ModImg/listar', { clip_id })
-    .then(res => {
-      if (res.data && res.data.status === 'ok') {
-        listaImagenesActuales = res.data.data || [];
-        renderizarMiniaturas();
-      }
-    })
-    .catch(err => {
-      console.error('Error al listar imágenes:', err);
-    });
-}
-
-function renderizarMiniaturas() {
-  const container = getImgsThumbList();
-  if (!container) return;
-
-  container.innerHTML = '';
-
-  if (listaImagenesActuales.length === 0) {
-    container.innerHTML = `
-      <div class="text-center p-3 text-muted" style="font-size: 11px; margin: auto;">
-        Sin imágenes adjuntas. Haz clic arriba para pegar o arrastra una aquí.
-      </div>
-    `;
-    return;
-  }
-
-  listaImagenesActuales.forEach(imgData => {
-    const item = document.createElement('div');
-    item.className = 'thumb-item';
-    item.setAttribute('draggable', 'true');
-    item.dataset.id = imgData.mod_img_id;
-    item.dataset.ruta = imgData.ruta;
-
-    const urlVisual = window.location.origin + '/44/' + imgData.nombre_archivo;
-
-    item.innerHTML = `
-      <button type="button" class="btn-thumb-copy" title="Copiar imagen al portapapeles">
-        <i class="bi bi-copy"></i>
-      </button>
-      <img src="${urlVisual}" alt="${imgData.nombre_archivo}" loading="lazy">
-      <button type="button" class="btn-thumb-delete" title="Eliminar imagen">
-        <i class="bi bi-trash-fill"></i>
-      </button>
-    `;
-
-    item.addEventListener('click', (e) => {
-      if (e.target.closest('.btn-thumb-delete') || e.target.closest('.btn-thumb-copy')) return;
-      if (!e.ctrlKey && !e.shiftKey) {
-        document.querySelectorAll('.thumb-item').forEach(el => {
-          if (el !== item) el.classList.remove('selected');
-        });
-      }
-      item.classList.toggle('selected');
-    });
-
-    const btnCopy = item.querySelector('.btn-thumb-copy');
-    btnCopy.addEventListener('click', (e) => {
-      e.stopPropagation();
-      copiarImagenAlPortapapeles(urlVisual, imgData.nombre_archivo);
-    });
-
-    const btnDel = item.querySelector('.btn-thumb-delete');
-    btnDel.addEventListener('click', (e) => {
-      e.stopPropagation();
-      eliminarImagen(imgData.mod_img_id, imgData.nombre_archivo);
-    });
-
-    item.addEventListener('dragstart', (e) => {
-      draggedImgId = imgData.mod_img_id;
-      item.classList.add('dragging');
-
-      const seleccionados = Array.from(document.querySelectorAll('.thumb-item.selected'));
-      let rutasExportar = [];
-
-      if (seleccionados.length > 0 && item.classList.contains('selected')) {
-        rutasExportar = seleccionados.map(el => el.dataset.ruta);
-      } else {
-        rutasExportar = [imgData.ruta];
-      }
-
-      const textoRutas = rutasExportar.join('\n');
-      e.dataTransfer.setData('text/plain', textoRutas);
-      e.dataTransfer.setData('text/uri-list', urlVisual);
-      e.dataTransfer.effectAllowed = 'copyMove';
-    });
-
-    item.addEventListener('dragend', () => {
-      item.classList.remove('dragging');
-      document.querySelectorAll('.thumb-item').forEach(el => el.classList.remove('drag-over'));
-    });
-
-    item.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      if (imgData.mod_img_id !== draggedImgId) {
-        item.classList.add('drag-over');
-      }
-    });
-
-    item.addEventListener('dragleave', () => {
-      item.classList.remove('drag-over');
-    });
-
-    item.addEventListener('drop', (e) => {
-      e.preventDefault();
-      item.classList.remove('drag-over');
-      if (!draggedImgId || draggedImgId === imgData.mod_img_id) return;
-
-      const fromIndex = listaImagenesActuales.findIndex(x => x.mod_img_id == draggedImgId);
-      const toIndex = listaImagenesActuales.findIndex(x => x.mod_img_id == imgData.mod_img_id);
-
-      if (fromIndex !== -1 && toIndex !== -1) {
-        const [moved] = listaImagenesActuales.splice(fromIndex, 1);
-        listaImagenesActuales.splice(toIndex, 0, moved);
-
-        renderizarMiniaturas();
-        guardarOrdenEnBackend();
-      }
-    });
-
-    container.appendChild(item);
-  });
-}
-
-async function copiarImagenAlPortapapeles(urlVisual, nombreArchivo) {
-  try {
-    showToast('⏳', 'Copiando imagen al portapapeles...');
-    
-    const response = await fetch(urlVisual);
-    const blob = await response.blob();
-
-    const imgBitmap = await createImageBitmap(blob);
-    const canvas = document.createElement('canvas');
-    canvas.width = imgBitmap.width;
-    canvas.height = imgBitmap.height;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(imgBitmap, 0, 0);
-
-    canvas.toBlob(async (pngBlob) => {
-      if (!pngBlob) {
-        showToast('❌', 'No se pudo generar la imagen para copiar.');
-        return;
-      }
-
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          'image/png': pngBlob
-        })
-      ]);
-
-      showToast('📋', `¡Imagen "${nombreArchivo}" copiada al portapapeles!`);
-    }, 'image/png');
-
-  } catch (err) {
-    console.error('Error al copiar imagen al portapapeles:', err);
-    showToast('❌', 'Error al copiar la imagen al portapapeles.');
-  }
-}
-
-function guardarOrdenEnBackend() {
-  const ordenes = listaImagenesActuales.map((item, idx) => ({
-    mod_img_id: item.mod_img_id,
-    orden: idx + 1
-  }));
-
-  axios.post(window.apphost + '/ModImg/ordenar', { ordenes })
-    .catch(err => console.error('Error al ordenar imágenes:', err));
-}
-
-function eliminarImagen(mod_img_id, nombre_archivo) {
-  if (!confirm(`¿Eliminar la imagen ${nombre_archivo}?`)) return;
-
-  axios.post(window.apphost + '/ModImg/eliminar', { mod_img_id })
-    .then(res => {
-      if (res.data && res.data.status === 'ok') {
-        showToast('🗑️', 'Imagen eliminada.');
-        listaImagenesActuales = listaImagenesActuales.filter(x => x.mod_img_id != mod_img_id);
-        renderizarMiniaturas();
-      } else {
-        showToast('❌', 'No se pudo eliminar la imagen.');
-      }
-    })
-    .catch(err => {
-      console.error(err);
-      showToast('❌', 'Error al eliminar imagen.');
-    });
-}
-
-async function pegarImagenDesdeClipboardClick() {
-  if (!navigator.clipboard || !navigator.clipboard.read) {
-    showToast('⚠️', 'Usa CTRL + V para pegar la imagen.');
-    return;
-  }
-
-  try {
-    const clipboardItems = await navigator.clipboard.read();
-    let procesada = false;
-
-    for (const item of clipboardItems) {
-      for (const type of item.types) {
-        if (type.startsWith('image/')) {
-          const blob = await item.getType(type);
-          const reader = new FileReader();
-          reader.onload = function (e) {
-            subirImagenBase64(e.target.result);
-          };
-          reader.readAsDataURL(blob);
-          procesada = true;
-          break;
-        }
-      }
-      if (procesada) break;
-    }
-
-    if (!procesada) {
-      showToast('⚠️', 'No hay ninguna imagen en el portapapeles. Copia una primero.');
-    }
-  } catch (err) {
-    console.warn('Error leyendo portapapeles por clic:', err);
-    showToast('⚠️', 'Permiso denegado por el navegador. Usa CTRL + V directamente.');
-  }
-}
-
-function procesarListaDeArchivos(files) {
-  if (!files || files.length === 0) return;
-
-  const imagenes = Array.from(files).filter(f => f.type.startsWith('image/'));
-  if (imagenes.length === 0) {
-    showToast('⚠️', 'El archivo arrastrado no es una imagen válida.');
-    return;
-  }
-
-  imagenes.forEach(archivo => {
-    const reader = new FileReader();
-    reader.onload = function (event) {
-      subirImagenBase64(event.target.result);
-    };
-    reader.readAsDataURL(archivo);
-  });
-}
-
-function subirImagenBase64(base64Data) {
-  const tabActual = state.tabs.find(t => t.id === state.activeTabId);
-  const clip_id = tabActual ? parseInt(tabActual.clip_id, 10) : 0;
-
-  if (!clip_id || clip_id <= 0) {
-    showToast('⚠️', 'Guarda el clip antes de adjuntar imágenes.');
-    return;
-  }
-
-  showToast('⏳', 'Subiendo y guardando imagen (700px JPG)...');
-
-  axios.post(window.apphost + '/ModImg/subir', {
-    clip_id: clip_id,
-    imagen_base64: base64Data
-  })
-  .then(res => {
-    if (res.data && res.data.status === 'ok') {
-      showToast('📸', 'Imagen guardada correctamente.');
-      listaImagenesActuales.push(res.data.data);
-      renderizarMiniaturas();
-
-      const container = getImgsThumbList();
-      if (container) {
-        setTimeout(() => {
-          container.scrollLeft = container.scrollWidth;
-        }, 100);
-      }
-    } else {
-      showToast('❌', res.data.msg || 'Error al guardar la imagen.');
-    }
-  })
-  .catch(err => {
-    console.error(err);
-    showToast('❌', 'Error al subir la imagen.');
-  });
-}
+let sidebarImgsVue = null;
 
 document.addEventListener('DOMContentLoaded', () => {
-  const btnTrigger = document.getElementById('btnPasteImgTrigger');
-  const btnPrev = document.getElementById('btnCarouselPrev');
-  const btnNext = document.getElementById('btnCarouselNext');
+  const elSidebar = document.getElementById('appSidebarImgs');
+  if (!elSidebar) return;
 
-  if (btnPrev) {
-    btnPrev.addEventListener('click', () => {
-      const container = getImgsThumbList();
-      if (container) container.scrollLeft -= 200;
-    });
-  }
-
-  if (btnNext) {
-    btnNext.addEventListener('click', () => {
-      const container = getImgsThumbList();
-      if (container) container.scrollLeft += 200;
-    });
-  }
-
-  if (btnTrigger) {
-    btnTrigger.addEventListener('click', (e) => {
-      e.preventDefault();
-      pegarImagenDesdeClipboardClick();
-    });
-
-    btnTrigger.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      btnTrigger.classList.add('dragover');
-    });
-
-    btnTrigger.addEventListener('dragleave', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      btnTrigger.classList.remove('dragover');
-    });
-
-    btnTrigger.addEventListener('drop', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      btnTrigger.classList.remove('dragover');
-
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-        procesarListaDeArchivos(e.dataTransfer.files);
+  sidebarImgsVue = new Vue({
+    el: '#appSidebarImgs',
+    data: {
+      clipId: 0,
+      imagenes: [],
+      selectedIds: [],
+      cargandoLista: false,
+      subiendo: false,
+      estadoSubida: 'Subiendo...',
+      isDraggingOver: false,
+      draggedImgId: null,
+      dragOverImgId: null,
+      visorIndex: null
+    },
+    computed: {
+      imagenVisorActual() {
+        if (this.visorIndex === null || this.visorIndex < 0 || this.visorIndex >= this.imagenes.length) {
+          return null;
+        }
+        return this.imagenes[this.visorIndex];
       }
-    });
-  }
+    },
+    mounted() {
+      window.addEventListener('paste', this.onWindowPaste);
+      window.addEventListener('keydown', this.onVisorKeydown);
+    },
+    beforeDestroy() {
+      window.removeEventListener('paste', this.onWindowPaste);
+      window.removeEventListener('keydown', this.onVisorKeydown);
+    },
+    methods: {
+      getUrlVisual(imgData) {
+        const ruta = (imgData && imgData.ruta) ? String(imgData.ruta) : '';
+        if (/^https?:\/\//i.test(ruta)) {
+          return ruta;
+        }
+        return window.location.origin + '/44/' + imgData.nombre_archivo;
+      },
 
-  window.addEventListener('paste', (e) => {
-    const clipboardData = e.clipboardData || window.clipboardData;
-    if (!clipboardData) return;
+      cargarDelTabActivo() {
+        this.imagenes = [];
+        this.selectedIds = [];
+        this.visorIndex = null;
 
-    if (clipboardData.files && clipboardData.files.length > 0) {
-      e.preventDefault();
-      procesarListaDeArchivos(clipboardData.files);
-      return;
-    }
+        const tabActual = state.tabs.find(t => t.id === state.activeTabId);
+        const id = tabActual ? parseInt(tabActual.clip_id, 10) : 0;
+        this.clipId = (id && id > 0) ? id : 0;
 
-    if (clipboardData.items) {
-      for (let i = 0; i < clipboardData.items.length; i++) {
-        if (clipboardData.items[i].type.startsWith('image/')) {
-          const file = clipboardData.items[i].getAsFile();
-          if (file) {
+        if (!this.clipId) return;
+
+        this.cargandoLista = true;
+        axios.post(window.apphost + '/ModImg/listar', { clip_id: this.clipId })
+          .then(res => {
+            if (res.data && res.data.status === 'ok') {
+              this.imagenes = res.data.data || [];
+            }
+          })
+          .catch(err => {
+            console.error('Error al listar imágenes:', err);
+          })
+          .finally(() => {
+            this.cargandoLista = false;
+          });
+      },
+
+      scrollCarrusel(deltaY) {
+        const lista = this.$refs.thumbList;
+        if (lista) {
+          lista.scrollTop += deltaY;
+        }
+      },
+
+      onThumbClick(e, index, imgData) {
+        if (e.ctrlKey || e.shiftKey) {
+          this.toggleSeleccion(e, imgData);
+          return;
+        }
+        this.abrirVisor(index);
+      },
+
+      abrirVisor(index) {
+        if (index >= 0 && index < this.imagenes.length) {
+          this.visorIndex = index;
+        }
+      },
+
+      cerrarVisor() {
+        this.visorIndex = null;
+      },
+
+      visorAnterior() {
+        if (this.imagenes.length <= 1 || this.visorIndex === null) return;
+        this.visorIndex = (this.visorIndex - 1 + this.imagenes.length) % this.imagenes.length;
+      },
+
+      visorSiguiente() {
+        if (this.imagenes.length <= 1 || this.visorIndex === null) return;
+        this.visorIndex = (this.visorIndex + 1) % this.imagenes.length;
+      },
+
+      onVisorKeydown(e) {
+        if (this.visorIndex === null) return;
+
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.cerrarVisor();
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          this.visorAnterior();
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          this.visorSiguiente();
+        }
+      },
+
+      onDragOver(e) {
+        if (this.draggedImgId) return;
+        this.isDraggingOver = true;
+      },
+
+      onDragLeave(e) {
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          this.isDraggingOver = false;
+        }
+      },
+
+      async onDrop(e) {
+        this.isDraggingOver = false;
+        if (this.draggedImgId) return;
+
+        const dt = e.dataTransfer;
+        if (!dt) return;
+
+        if (dt.files && dt.files.length > 0) {
+          await this.procesarArchivos(dt.files);
+          return;
+        }
+
+        const uriList = dt.getData('text/uri-list') || dt.getData('text/plain') || '';
+        if (/^https?:\/\//i.test(uriList.trim())) {
+          await this.descargarYSubirDesdeUrl(uriList.trim());
+        }
+      },
+
+      async onWindowPaste(e) {
+        const clipboardData = e.clipboardData || window.clipboardData;
+        if (!clipboardData) return;
+
+        if (clipboardData.files && clipboardData.files.length > 0) {
+          const hayImagen = Array.from(clipboardData.files).some(f => f.type.startsWith('image/'));
+          if (hayImagen) {
             e.preventDefault();
-            procesarListaDeArchivos([file]);
-            break;
+            await this.procesarArchivos(clipboardData.files);
+            return;
           }
         }
+
+        if (clipboardData.items) {
+          for (let i = 0; i < clipboardData.items.length; i++) {
+            const item = clipboardData.items[i];
+            if (item.type && item.type.startsWith('image/')) {
+              const file = item.getAsFile();
+              if (file) {
+                e.preventDefault();
+                await this.procesarArchivos([file]);
+                break;
+              }
+            }
+          }
+        }
+      },
+
+      async pegarDesdeClipboard() {
+        if (!navigator.clipboard || !navigator.clipboard.read) {
+          showToast('⚠️', 'Usa CTRL + V para pegar la imagen.');
+          return;
+        }
+
+        try {
+          const clipboardItems = await navigator.clipboard.read();
+          let procesada = false;
+
+          for (const item of clipboardItems) {
+            for (const type of item.types) {
+              if (type.startsWith('image/')) {
+                const blob = await item.getType(type);
+                const ext = type.split('/')[1] || 'png';
+                const file = new File([blob], `clipboard_${Date.now()}.${ext}`, { type });
+                await this.procesarArchivos([file]);
+                procesada = true;
+                break;
+              }
+            }
+            if (procesada) break;
+          }
+
+          if (!procesada) {
+            showToast('⚠️', 'No hay ninguna imagen en el portapapeles.');
+          }
+        } catch (err) {
+          console.warn('Error leyendo portapapeles por clic:', err);
+          showToast('⚠️', 'Permiso denegado por el navegador. Usa CTRL + V.');
+        }
+      },
+
+      async descargarYSubirDesdeUrl(imageUrl) {
+        try {
+          const resp = await fetch(imageUrl);
+          const blob = await resp.blob();
+          if (!blob.type.startsWith('image/')) {
+            showToast('⚠️', 'El elemento arrastrado no es una imagen válida.');
+            return;
+          }
+          const ext = blob.type.split('/')[1] || 'jpg';
+          const file = new File([blob], `web_${Date.now()}.${ext}`, { type: blob.type });
+          await this.procesarArchivos([file]);
+        } catch (err) {
+          console.error('No se pudo leer la imagen externa:', err);
+          showToast('⚠️', 'Descarga la imagen o cópiala (CTRL+C) y pégala aquí.');
+        }
+      },
+
+      async procesarArchivos(files) {
+        if (!this.clipId || this.clipId <= 0) {
+          showToast('⚠️', 'Guarda la pestaña primero para adjuntar imágenes.');
+          return;
+        }
+
+        const imagenesValidas = Array.from(files).filter(f => f.type && f.type.startsWith('image/'));
+        if (imagenesValidas.length === 0) {
+          showToast('⚠️', 'El archivo arrastrado no es una imagen válida.');
+          return;
+        }
+
+        for (const archivo of imagenesValidas) {
+          await this.subirArchivoAFlaskYRegistrar(archivo);
+        }
+      },
+
+      async subirArchivoAFlaskYRegistrar(archivo) {
+        this.subiendo = true;
+        this.estadoSubida = 'Enviando a Flask...';
+        showToast('⏳', 'Subiendo imagen al servidor Flask...');
+
+        try {
+          const formData = new FormData();
+          formData.append('file', archivo);
+          formData.append('subfolder', 'bd_granja/clips');
+
+          const flaskBase = (window.FLASK_URL || 'https://barsi--flaskbarsi--ztw6b8jvgkzn.code.run').replace(/\/+$/, '');
+
+          // 1. Encolar tarea en /tk_guardar_img
+          const resEnqueue = await axios.post(`${flaskBase}/tk_guardar_img`, formData, {
+            headers: { 'Content-Type': 'multipart/form-data' }
+          });
+
+          if (!resEnqueue.data || !resEnqueue.data.ok || !resEnqueue.data.job_id) {
+            throw new Error((resEnqueue.data && resEnqueue.data.error) || 'Flask no devolvió job_id');
+          }
+
+          const jobId = resEnqueue.data.job_id;
+          this.estadoSubida = 'Procesando en Bunny...';
+
+          // 2. Polling en /jobs/result hasta finalizar
+          const resultadoJob = await this.esperarResultadoJob(flaskBase, jobId);
+
+          if (!resultadoJob || !resultadoJob.ok || !resultadoJob.url) {
+            throw new Error((resultadoJob && resultadoJob.error) || 'Error al procesar imagen en worker');
+          }
+
+          // 3. Guardar referencia en MySQL (mod_img) para asociarla al clip_id
+          this.estadoSubida = 'Guardando registro...';
+          const resBd = await axios.post(window.apphost + '/ModImg/subir', {
+            clip_id: this.clipId,
+            nombre_archivo: resultadoJob.file,
+            url: resultadoJob.url
+          });
+
+          if (resBd.data && resBd.data.status === 'ok') {
+            this.imagenes.push(resBd.data.data);
+            showToast('📸', 'Imagen subida y guardada correctamente.');
+
+            this.$nextTick(() => {
+              const lista = this.$refs.thumbList;
+              if (lista) {
+                lista.scrollTop = lista.scrollHeight;
+              }
+            });
+          } else {
+            throw new Error((resBd.data && resBd.data.msg) || 'No se pudo registrar en BD');
+          }
+        } catch (err) {
+          console.error('Error subiendo imagen:', err);
+          showToast('❌', err.message || 'Error al subir la imagen.');
+        } finally {
+          this.subiendo = false;
+          this.estadoSubida = 'Subiendo...';
+        }
+      },
+
+      esperarResultadoJob(flaskBase, jobId, maxIntentos = 40, intervaloMs = 1000) {
+        return new Promise((resolve, reject) => {
+          let intentos = 0;
+
+          const consultar = async () => {
+            intentos++;
+            try {
+              const res = await axios.get(`${flaskBase}/jobs/result`, {
+                params: { job_id: jobId }
+              });
+
+              const data = res.data || {};
+              if (data.status === 'finished') {
+                resolve(data.result);
+                return;
+              }
+
+              if (data.status === 'failed' || data.status === 'not_found') {
+                reject(new Error(data.exc_info || 'La tarea falló en el servidor Flask'));
+                return;
+              }
+
+              if (intentos >= maxIntentos) {
+                reject(new Error('Tiempo de espera agotado procesando la imagen'));
+                return;
+              }
+
+              setTimeout(consultar, intervaloMs);
+            } catch (error) {
+              if (intentos >= maxIntentos) {
+                reject(error);
+              } else {
+                setTimeout(consultar, intervaloMs);
+              }
+            }
+          };
+
+          consultar();
+        });
+      },
+
+      toggleSeleccion(e, imgData) {
+        const id = imgData.mod_img_id;
+        const idx = this.selectedIds.indexOf(id);
+        if (idx === -1) {
+          this.selectedIds.push(id);
+        } else {
+          this.selectedIds.splice(idx, 1);
+        }
+      },
+
+      onThumbDragStart(e, imgData) {
+        this.draggedImgId = imgData.mod_img_id;
+        let rutasExportar = [];
+
+        if (this.selectedIds.length > 0 && this.selectedIds.includes(imgData.mod_img_id)) {
+          rutasExportar = this.imagenes
+            .filter(x => this.selectedIds.includes(x.mod_img_id))
+            .map(x => this.getUrlVisual(x));
+        } else {
+          rutasExportar = [this.getUrlVisual(imgData)];
+        }
+
+        e.dataTransfer.setData('text/plain', rutasExportar.join('\n'));
+        e.dataTransfer.setData('text/uri-list', this.getUrlVisual(imgData));
+        e.dataTransfer.effectAllowed = 'copyMove';
+      },
+
+      onThumbDragEnd() {
+        this.draggedImgId = null;
+        this.dragOverImgId = null;
+      },
+
+      onThumbDragOver(imgData) {
+        if (this.draggedImgId && imgData.mod_img_id !== this.draggedImgId) {
+          this.dragOverImgId = imgData.mod_img_id;
+        }
+      },
+
+      onThumbDragLeave(imgData) {
+        if (this.dragOverImgId === imgData.mod_img_id) {
+          this.dragOverImgId = null;
+        }
+      },
+
+      onThumbDrop(targetImg) {
+        this.dragOverImgId = null;
+        if (!this.draggedImgId || this.draggedImgId === targetImg.mod_img_id) return;
+
+        const fromIndex = this.imagenes.findIndex(x => x.mod_img_id == this.draggedImgId);
+        const toIndex = this.imagenes.findIndex(x => x.mod_img_id == targetImg.mod_img_id);
+
+        if (fromIndex !== -1 && toIndex !== -1) {
+          const [moved] = this.imagenes.splice(fromIndex, 1);
+          this.imagenes.splice(toIndex, 0, moved);
+          this.guardarOrdenEnBackend();
+        }
+      },
+
+      guardarOrdenEnBackend() {
+        const ordenes = this.imagenes.map((item, idx) => ({
+          mod_img_id: item.mod_img_id,
+          orden: idx + 1
+        }));
+
+        axios.post(window.apphost + '/ModImg/ordenar', { ordenes })
+          .catch(err => console.error('Error al ordenar imágenes:', err));
+      },
+
+      async copiarImagenAlPortapapeles(imgData) {
+        const urlVisual = this.getUrlVisual(imgData);
+        try {
+          showToast('⏳', 'Copiando imagen al portapapeles...');
+          const response = await fetch(urlVisual);
+          const blob = await response.blob();
+          const imgBitmap = await createImageBitmap(blob);
+
+          const canvas = document.createElement('canvas');
+          canvas.width = imgBitmap.width;
+          canvas.height = imgBitmap.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(imgBitmap, 0, 0);
+
+          canvas.toBlob(async (pngBlob) => {
+            if (!pngBlob) {
+              showToast('❌', 'No se pudo generar la imagen para copiar.');
+              return;
+            }
+            await navigator.clipboard.write([
+              new ClipboardItem({ 'image/png': pngBlob })
+            ]);
+            showToast('📋', `¡Imagen "${imgData.nombre_archivo}" copiada al portapapeles!`);
+          }, 'image/png');
+        } catch (err) {
+          console.error('Error al copiar imagen al portapapeles:', err);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(urlVisual);
+            showToast('🔗', 'URL de la imagen copiada al portapapeles.');
+          } else {
+            showToast('❌', 'Error al copiar la imagen.');
+          }
+        }
+      },
+
+      eliminarImagen(imgData) {
+        if (!confirm(`¿Eliminar la imagen ${imgData.nombre_archivo}?`)) return;
+
+        axios.post(window.apphost + '/ModImg/eliminar', { mod_img_id: imgData.mod_img_id })
+          .then(res => {
+            if (res.data && res.data.status === 'ok') {
+              showToast('🗑️', 'Imagen eliminada.');
+              this.imagenes = this.imagenes.filter(x => x.mod_img_id != imgData.mod_img_id);
+              this.selectedIds = this.selectedIds.filter(id => id != imgData.mod_img_id);
+
+              if (this.visorIndex !== null) {
+                if (this.imagenes.length === 0) {
+                  this.visorIndex = null;
+                } else if (this.visorIndex >= this.imagenes.length) {
+                  this.visorIndex = this.imagenes.length - 1;
+                }
+              }
+            } else {
+              showToast('❌', 'No se pudo eliminar la imagen.');
+            }
+          })
+          .catch(err => {
+            console.error(err);
+            showToast('❌', 'Error al eliminar imagen.');
+          });
       }
     }
   });
+
+  if (state && state.activeTabId) {
+    sidebarImgsVue.cargarDelTabActivo();
+  }
 });
+
+// Función global usada por 03_tabs.js al cambiar o cerrar pestañas
+function cargarImagenesDelTabActivo() {
+  if (sidebarImgsVue) {
+    sidebarImgsVue.cargarDelTabActivo();
+  }
+}
