@@ -1,0 +1,29 @@
+<!-- Modal Asignar / Editar Datos de Tab -->
+<div class="modal fade modal-dark" id="modalNuevoTabInfo" tabindex="-1" aria-labelledby="modalNuevoTabInfoLabel" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title text-info" id="modalNuevoTabInfoLabel">
+          <i class="bi bi-pencil-square me-2"></i>Datos del Clip
+        </h5>
+      </div>
+      <div class="modal-body">
+        <p class="small text-muted mb-3" id="lblTabActualPrompt">Configura los datos del clip:</p>
+        <div class="mb-3">
+          <label class="form-label text-success">Nombre / Título (desc01):</label>
+          <input type="text" class="form-control form-dark" id="txtNuevoTabDesc01" placeholder="Ej: Clip de prueba">
+        </div>
+        <div class="mb-3">
+          <label class="form-label text-success">Tipo de Clip:</label>
+          <select class="form-select form-dark" id="selNuevoTabTipo">
+            <option value="">-- Seleccione un tipo --</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnOmitirGuardarTab">Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnConfirmarGuardarTab">Guardar y Aplicar</button>
+      </div>
+    </div>
+  </div>
+</div>

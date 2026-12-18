@@ -1,0 +1,144 @@
+/* 1. Scrollbar del Carrusel Horizontal */
+.imgs-thumb-list-horizontal::-webkit-scrollbar {
+  height: 6px;
+}
+
+/* 2. Tarjeta de Miniatura */
+.thumb-item {
+  position: relative;
+  min-width: 180px;
+  width: 180px;
+  height: 94%;
+  background: #21252b;
+  border: 2px solid #333842;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+/* 3. Estados de Arrastre y Selección de Miniaturas */
+.thumb-item:active {
+  cursor: grabbing;
+}
+.thumb-item.dragging {
+  opacity: 0.3;
+  border-color: #00ff66;
+}
+.thumb-item.drag-over {
+  border-left: 3px solid #00ff66;
+}
+.thumb-item.selected {
+  border-color: #00ff66;
+  box-shadow: 0 0 12px rgba(0, 255, 102, 0.4);
+}
+
+/* 4. Imagen de la Miniatura */
+.thumb-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  background-color: #16181d;
+}
+
+/* 5. Botón Copiar en Miniatura */
+.btn-thumb-copy {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 26px;
+  height: 26px;
+  background: rgba(0, 208, 255, 0.85);
+  color: #111417;
+  border: none;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.2s, background 0.2s, transform 0.15s;
+  z-index: 5;
+}
+.btn-thumb-copy:hover {
+  opacity: 1;
+  background: #00e5ff;
+  transform: scale(1.1);
+}
+
+/* 6. Botón Eliminar en Miniatura */
+.btn-thumb-delete {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  background: rgba(255, 77, 77, 0.85);
+  color: #ffffff;
+  border: none;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  opacity: 0.85;
+  transition: opacity 0.2s, background 0.2s;
+  z-index: 5;
+}
+.btn-thumb-delete:hover {
+  opacity: 1;
+  background: #ff2222;
+}
+
+/* 7. Botones de Navegación del Carrusel */
+.btn-carousel-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 30px;
+  height: 50px;
+  background-color: rgba(30, 34, 39, 0.85);
+  color: #00ff66;
+  border: 1px solid #333842;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  transition: background-color 0.2s, color 0.2s;
+  border-radius: 4px;
+}
+.btn-carousel-nav:hover {
+  background-color: #00ff66;
+  color: #111417;
+}
+.btn-carousel-nav.btn-prev {
+  left: 4px;
+}
+.btn-carousel-nav.btn-next {
+  right: 4px;
+}
+
+/* 8. Barras de Desplazamiento Generales */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg-editor);
+}
+::-webkit-scrollbar-thumb {
+  background: #181a1f;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #005522;
+}

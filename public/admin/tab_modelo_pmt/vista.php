@@ -1,4 +1,5 @@
 <style>
+  .note-editable { background-color:#B8C2B9;  }
   .input-xxlarge { width: 600px; }
   .note-editor.note-frame { border: 1px solid #ddd; border-radius: 4px; }
   .thumb {
@@ -148,6 +149,7 @@
     </table>
 
     <!-- Modal Detalle -->
+    <!-- Modal Detalle -->
     <div id="modalDetalleModelo" class="modal hide fade modal-full" tabindex="-1">
       <div class="modal-header">
         <h3>
@@ -162,12 +164,15 @@
         <div class="well" v-html="detalle.prompt" ref="promptDetalle"></div>
       </div>
 
-      <div class="modal-footer">
+      <div class="modal-footer" style="text-align: left;">
         <button class="btn btn-info" @click="copiarPromptDetalle">
           <i class="fa fa-copy"></i> Copiar
         </button>
         <button class="btn btn-primary" @click="editarDesdeDetalle">
           <i class="fa fa-pencil"></i> Editar
+        </button>
+        <button class="btn btn-danger" @click="eliminarDesdeDetalle">
+          <i class="fa fa-trash"></i> Eliminar
         </button>
         <button class="btn" data-dismiss="modal">Cerrar</button>
       </div>
@@ -245,7 +250,7 @@
 
         </div>
 
-        <div class="modal-footer">
+        <div class="modal-footer" style="text-align: left;">
           <button class="btn btn-primary" @click="crearModelo">
             Crear
           </button>
@@ -319,13 +324,19 @@
         </div>
 
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-primary" @click="guardarEdicion">Guardar</button>
-        <button class="btn btn-success" @click="actualizarSinCerrar">
-            <i class="fa fa-refresh"></i> Actualizar
-        </button>        
-        <button class="btn" data-dismiss="modal" @click="destroySn('editar')">Cancelar</button>
-      </div>
+ 
+ <div class="modal-footer" style="text-align: left;">
+  <button class="btn btn-primary" @click="guardarEdicion">Guardar</button>
+  <button class="btn btn-success" @click="actualizarSinCerrar">
+      <i class="fa fa-refresh"></i> Actualizar
+  </button>
+  <!-- NUEVO BOTÓN HTML -->
+  <button class="btn btn-inverse" @click="abrirModalHtmlEditar">
+      <i class="fa fa-code"></i> HTML
+  </button>        
+  <button class="btn" data-dismiss="modal" @click="destroySn('editar')">Cancelar</button>
+</div>   
+
     </div>
 
     <!-- Modal Foto -->
@@ -433,7 +444,29 @@
           </div>
         </div>
 
+        <!-- Modal HTML Renderizado -->
+<!-- Modal HTML Renderizado -->
+<div id="modalHtmlEditarModelo" class="modal hide fade modal-full" tabindex="-1">
+  <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+    <h3 style="margin: 0;">Vista Renderizada del Prompt (Navegador)</h3>
+    <!-- Botón rojo de eliminar alineado a la derecha -->
+    <button class="btn btn-danger btn-small" @click="eliminarDesdeModalHtml">
+      <i class="fa fa-trash"></i> Eliminar
+    </button>
+  </div>
 
+  <div class="modal-body">
+    <!-- Contenedor con v-html -->
+    <div class="well" style="background-color: #fff; color: #333; max-height: 400px; overflow: auto; border: 1px solid #ccc; padding: 15px;" v-html="htmlPromptTexto" ref="htmlPromptContent"></div>
+  </div>
+
+  <div class="modal-footer" style="text-align: left;">
+    <button class="btn btn-info" @click="copiarHtmlPrompt">
+      <i class="fa fa-copy"></i> Copiar Contenido
+    </button>
+    <button class="btn" data-dismiss="modal">Cerrar</button>
+  </div>
+</div>
 
 
 
@@ -454,6 +487,7 @@ const appModeloPmt = new Vue({
     favoritos: [],
     tipoNuevo: { descripcion: '' },
     dtTipos: null,
+    htmlPromptTexto: '',
     tipoForm: { tipo_pmt_id: 0, descripcion: '' },
     modelos: [],
     ultimaActualizacion: null,
@@ -651,6 +685,65 @@ const appModeloPmt = new Vue({
         .then(r => {
           this.tipoOptions = r.data || [];
         });
+    },
+    
+    // 🔄 Segundo proceso: Convierte entidades y texto plano en HTML real de navegador
+    decodificarHtml(html) {
+      if (!html) return '';
+      const txt = document.createElement('textarea');
+      txt.innerHTML = html;
+      return txt.value;
+    },
+
+    abrirModalHtmlEditar() {
+      let contenidoCrudo = '';
+      if ($('#snEditar').data('summernote')) {
+        contenidoCrudo = $('#snEditar').summernote('code');
+      } else {
+        contenidoCrudo = this.form.prompt || '';
+      }
+      
+      // Ejecuta el proceso de conversión/decodificación para que el navegador lo lea bien
+      this.htmlPromptTexto = this.decodificarHtml(contenidoCrudo);
+      
+      $('#modalHtmlEditarModelo').modal('show');
+    },
+
+    copiarHtmlPrompt() {
+      const el = this.$refs.htmlPromptContent;
+      if (!el) return apprise('No se pudo acceder al contenido');
+
+      const textoParaCopiar = el.innerText || el.textContent || '';
+
+      if (!textoParaCopiar.trim()) {
+        return apprise('No hay contenido para copiar');
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textoParaCopiar)
+          .then(() => apprise('📋 Contenido copiado al portapapeles'))
+          .catch(() => this._copiarFallbackHtml(textoParaCopiar));
+      } else {
+        this._copiarFallbackHtml(textoParaCopiar);
+      }
+    },
+
+    _copiarFallbackHtml(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        apprise('📋 Contenido copiado al portapapeles');
+      } catch (e) {
+        apprise('No se pudo copiar el contenido');
+      }
+      document.body.removeChild(ta);
     },
     
     initSummernoteFotoCrear (initial='') {
@@ -1075,6 +1168,40 @@ const appModeloPmt = new Vue({
         });
     },
 
+    // Eliminar el registro actual directamente desde el modal HTML renderizado
+    eliminarDesdeModalHtml() {
+      // Tomamos el ID directamente del formulario de edición activo
+      const idModelo = this.form.modelo_pmt_id;
+
+      if (!idModelo || idModelo <= 0) {
+        return apprise('No hay un registro válido seleccionado para eliminar');
+      }
+
+      apprise(`¿Eliminar modelo <b>#${idModelo}</b>?`, { confirm: true }, ok => {
+        if (!ok) return;
+
+        // Ocultamos el modal HTML renderizado y el modal de edición principal si está abierto
+        $('#modalHtmlEditarModelo').modal('hide');
+        $('#modalEditarModelo').modal('hide');
+
+        $.blockUI({ message: '<h4>Eliminando...</h4>' });
+
+        axios.post(`${this.apphost}/modelo_pmt/eliminar`, { modelo_pmt_id: idModelo })
+          .then(() => {
+            apprise('¡Modelo eliminado correctamente!');
+            this.listar(); // Refresca la tabla principal
+          })
+          .catch(err => {
+            console.error('Error al eliminar:', err);
+            apprise('Ocurrió un error al eliminar el modelo');
+          })
+          .finally(() => {
+            $.unblockUI();
+            this.destroySn('editar');
+          });
+      });
+    },
+
 
     getTipoId(val) {
       if (val == null) return '';
@@ -1142,6 +1269,28 @@ const appModeloPmt = new Vue({
         // Fallback viejo
         this._copiarFallback(text);
       }
+    },
+
+    eliminarDesdeDetalle() {
+      if (!this.detalle || !this.detalle.modelo_pmt_id) return;
+      
+      const modelo = { ...this.detalle };
+      apprise(`¿Eliminar modelo <b>#${modelo.modelo_pmt_id}</b>?`, { confirm: true }, ok => {
+        if (!ok) return;
+        
+        $('#modalDetalleModelo').modal('hide');
+        $.blockUI({ message: '<h4>Eliminando…</h4>' });
+        
+        axios.post(`${this.apphost}/modelo_pmt/eliminar`, { modelo_pmt_id: modelo.modelo_pmt_id })
+          .then(() => {
+            this.listar();
+          })
+          .catch(err => {
+            console.error('Error al eliminar:', err);
+            apprise('Ocurrió un error al eliminar el modelo');
+          })
+          .finally(() => $.unblockUI());
+      });
     },
 
     _copiarFallback(text) {

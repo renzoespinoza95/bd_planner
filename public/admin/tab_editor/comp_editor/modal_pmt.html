@@ -1,0 +1,44 @@
+<!-- Modal Catálogo de Clips con Pestañas Superiores -->
+<div class="modal fade modal-dark" id="modalPmt" tabindex="-1" aria-labelledby="modalPmtLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header d-flex justify-content-between align-items-center">
+        <h5 class="modal-title" id="modalPmtLabel" style="color: #00ff66;">
+          <i class="bi bi-collection text-success me-2"></i>Catálogo de Clips
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-3">
+        <!-- Pestañas Horizontales de Tipos de Clip (Flow, Storyboard, Imagen AI, chiste) -->
+        <ul class="nav nav-tabs border-secondary mb-3 gap-1" id="navTabsTiposContainer" role="tablist">
+          <li class="nav-item">
+            <span class="nav-link text-muted disabled">Cargando tipos...</span>
+          </li>
+        </ul>
+
+        <!-- Título, Botón Estrella Filtro y Buscador -->
+        <div class="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap">
+          <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn-filter-star" id="btnFiltroUsados" title="Filtrar solo usados (is_usado = 1)">
+              <i class="bi bi-star"></i>
+            </button>
+            <h6 class="text-success m-0" id="lblModelosTitle">
+              <i class="bi bi-file-earmark-code me-1"></i> Clips Disponibles
+            </h6>
+          </div>
+          <div style="min-width: 220px; max-width: 320px;" class="flex-grow-1">
+            <input type="text" class="form-control form-control-sm form-dark input-search-pmt" id="txtBuscarModeloPmt" placeholder="Buscar por desc01...">
+          </div>
+        </div>
+
+        <!-- Contenedor de Tarjetas de Clips -->
+        <div id="listaModelosContainer">
+          <div class="text-muted p-3 text-center">Selecciona un tipo para ver sus clips.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>

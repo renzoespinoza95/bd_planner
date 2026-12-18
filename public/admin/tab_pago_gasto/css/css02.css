@@ -1,0 +1,176 @@
+.card-item {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: all 0.15s ease;
+}
+
+.card-item:hover {
+  background-color: var(--bg-card-hover);
+  border-color: var(--accent-green);
+  transform: translateY(-1px);
+}
+
+.card-item.desactivado {
+  opacity: 0.5;
+  border-left: 4px solid #ff4d4d;
+}
+
+.card-item.activo {
+  border-left: 4px solid var(--accent-green);
+}
+
+.card-title-text {
+  color: #fff;
+  font-weight: bold;
+  font-size: 14px;
+}
+
+.card-monto-text {
+  color: var(--accent-green);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.date-range-badge {
+  background-color: #111417;
+  border: 1px solid var(--border-color);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #00d0ff;
+}
+
+.dias-badge {
+  font-size: 11px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.dias-badge.badge-futuro {
+  background-color: rgba(0, 255, 102, 0.15);
+  color: #00ff66;
+  border: 1px solid #00aa44;
+}
+.dias-badge.badge-hoy {
+  background-color: rgba(255, 204, 0, 0.2);
+  color: #ffcc00;
+  border: 1px solid #ffcc00;
+}
+.dias-badge.badge-vencido {
+  background-color: rgba(255, 77, 77, 0.2);
+  color: #ff6666;
+  border: 1px solid #ff4d4d;
+}
+.dias-badge.badge-mes {
+  background-color: rgba(64, 196, 255, 0.15);
+  color: #40c4ff;
+  border: 1px solid #0091ea;
+}
+
+.btn-action-add {
+  background-color: #005522;
+  color: #00ff66;
+  border: 1px solid #00ff66;
+  font-weight: bold;
+}
+.btn-action-add:hover {
+  background-color: #008833;
+  color: #fff;
+}
+
+.badge-counter {
+  background-color: #111417;
+  color: var(--accent-green);
+  border: 1px solid var(--accent-green);
+  font-size: 11px;
+}
+
+.form-label-xs {
+  font-size: 11px;
+  color: #828997;
+  margin-bottom: 2px;
+  display: block;
+}
+
+.form-dark {
+  background-color: #282c34 !important;
+  border: 1px solid #495162 !important;
+  color: var(--accent-green) !important;
+}
+
+.form-dark:focus {
+  border-color: var(--accent-green) !important;
+  box-shadow: 0 0 5px rgba(0, 255, 102, 0.4) !important;
+}
+
+.modal-dark .modal-content {
+  background-color: #1e2227;
+  color: #d7dae0;
+  border: 1px solid var(--accent-green);
+}
+
+.modal-dark .modal-header, .modal-dark .modal-footer {
+  border-color: #282c34;
+}
+
+/* Adaptación oscura para VueSelect */
+.vue-select-dark .vs__dropdown-toggle {
+  background-color: #282c34;
+  border: 1px solid #495162;
+  border-radius: 4px;
+  color: #00ff66;
+  padding-bottom: 4px;
+}
+.vue-select-dark .vs__selected {
+  color: #00ff66;
+}
+.vue-select-dark .vs__search {
+  color: #00ff66;
+}
+.vue-select-dark .vs__search::placeholder {
+  color: #828997;
+}
+.vue-select-dark .vs__actions svg {
+  fill: #00ff66;
+}
+.vue-select-dark .vs__clear svg {
+  fill: #ff4d4d;
+}
+.vue-select-dark .vs__dropdown-menu {
+  background-color: #1e2227;
+  border: 1px solid #00ff66;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+}
+.vue-select-dark .vs__dropdown-option {
+  color: #abb2bf;
+  padding: 8px 12px;
+}
+.vue-select-dark .vs__dropdown-option--highlight {
+  background-color: #005522;
+  color: #00ff66;
+}
+
+.toast-container-bottom {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2050;
+}
+
+.toast-dark {
+  background-color: #1e2227;
+  color: var(--accent-green);
+  border: 1px solid var(--accent-green);
+  box-shadow: 0 0 20px rgba(0, 255, 102, 0.35);
+  min-width: 300px;
+}

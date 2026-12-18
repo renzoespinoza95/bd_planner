@@ -84,7 +84,7 @@
 
       </div>
 
-      <div class="modal-footer">
+      <div class="modal-footer" style="text-align: left;">
         <button class="btn btn-primary" @click="crear">Guardar</button>
         <button class="btn" data-dismiss="modal">Cancelar</button>
       </div>
@@ -124,7 +124,7 @@
 
       </div>
 
-      <div class="modal-footer">
+      <div class="modal-footer" style="text-align: left;">
         <button class="btn btn-primary" @click="guardar">Guardar</button>
         <button class="btn" data-dismiss="modal">Cancelar</button>
       </div>

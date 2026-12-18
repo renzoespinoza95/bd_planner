@@ -1,0 +1,44 @@
+<!-- Modal Crear / Editar Pago de Gasto -->
+<div class="modal fade modal-dark" id="modalPago" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog">
+    <div class="modal-content" id="appModalPago">
+      <div class="modal-header">
+        <h5 class="modal-title" style="color: #40c4ff;">
+          <i class="bi bi-calendar-check me-2"></i><span v-text="tituloModal"></span>
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="formPagoId" :value="pago_gasto_id">
+        <div class="mb-3">
+          <label class="form-label text-info">Gasto Asociado:</label>
+          <v-select
+            v-model="gastoSeleccionado"
+            :options="opcionesGastos"
+            label="label"
+            :reduce="g => g.gasto_id"
+            placeholder="-- Buscar o seleccionar gasto --"
+            class="vue-select-dark">
+            <template #no-options="{ search, searching, loading }">
+              <span class="text-muted small">No se encontraron gastos</span>
+            </template>
+          </v-select>
+        </div>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label text-info">Fecha de Inicio:</label>
+            <input type="date" class="form-control form-dark" id="formPagoFechaInicio" v-model="fecha_inicio">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label text-info">Fecha de Término:</label>
+            <input type="date" class="form-control form-dark" id="formPagoFechaFin" v-model="fecha_fin">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnGuardarPago" @click="guardar">Guardar Pago</button>
+      </div>
+    </div>
+  </div>
+</div>

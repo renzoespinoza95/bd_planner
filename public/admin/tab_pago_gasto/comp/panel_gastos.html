@@ -1,0 +1,29 @@
+<!-- Panel Izquierdo: Lista y Mantenimiento de Gastos -->
+<section class="panel-column panel-left">
+  <div class="panel-header">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-tags-fill text-info"></i>
+      <h6 class="m-0 fw-bold">Catálogo de Gastos</h6>
+      <span class="badge badge-counter" id="badgeTotalGastos">0</span>
+    </div>
+    <button class="btn btn-sm btn-action-add" id="btnNuevoGasto" title="Crear nuevo gasto">
+      <i class="bi bi-plus-lg"></i> Nuevo Gasto
+    </button>
+  </div>
+
+  <div class="panel-search-box">
+    <div class="input-group input-group-sm">
+      <span class="input-group-text bg-dark border-secondary text-muted"><i class="bi bi-search"></i></span>
+      <input type="text" class="form-control form-dark" id="txtBuscarGasto" placeholder="Buscar por motivo...">
+      <button class="btn btn-outline-secondary" type="button" id="btnFiltroSoloActivos" title="Filtrar solo activos">
+        <i class="bi bi-eye-fill"></i> Activos
+      </button>
+    </div>
+  </div>
+
+  <div class="panel-body-scroll" id="listaGastosContainer">
+    <div class="text-center p-4 text-muted">
+      <span class="spinner-border spinner-border-sm me-2"></span>Cargando gastos...
+    </div>
+  </div>
+</section>

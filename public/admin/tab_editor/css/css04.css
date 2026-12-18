@@ -1,0 +1,338 @@
+/* 1. Grupo de Botones Flotantes */
+.floating-btn-group {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 1050;
+}
+
+/* 2. Botón Flotante Base */
+.floating-btn {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+/* 3. Colores y Estados de Botones Flotantes */
+.btn-fl-camera {
+  background-color: #0d47a1;
+  color: #40c4ff;
+  border: 2px solid #40c4ff;
+  box-shadow: 0 0 15px rgba(64, 196, 255, 0.35);
+}
+.btn-fl-camera:hover {
+  background-color: #1565c0;
+  color: #ffffff;
+  transform: scale(1.08);
+  box-shadow: 0 0 20px rgba(64, 196, 255, 0.7);
+}
+
+.btn-fl-copy {
+  background-color: #1e2227;
+  color: #00d0ff;
+  border: 2px solid #00d0ff;
+}
+.btn-fl-copy:hover {
+  background-color: #282c34;
+  transform: scale(1.08);
+  box-shadow: 0 0 10px rgba(0, 208, 255, 0.4);
+}
+.icon-sheep {
+  font-size: 20px;
+  line-height: 1;
+  display: inline-block;
+  user-select: none;
+}
+
+.btn-fl-nav {
+  background-color: #1e2227;
+  color: #00ff66;
+  border: 2px solid #00ff66;
+}
+.btn-fl-nav:hover {
+  background-color: #282c34;
+  transform: scale(1.08);
+}
+
+.btn-fl-happy {
+  background-color: #7b1fa2;
+  color: #ea80fc;
+  border: 2px solid #ea80fc;
+  box-shadow: 0 0 15px rgba(234, 128, 252, 0.4);
+}
+.btn-fl-happy:hover {
+  background-color: #9c27b0;
+  color: #ffffff;
+  transform: scale(1.08);
+  box-shadow: 0 0 20px rgba(234, 128, 252, 0.7);
+}
+
+.btn-fl-edit {
+  background-color: #8c5a00;
+  color: #ffcc00;
+  border: 2px solid #ffcc00;
+}
+.btn-fl-edit:hover {
+  background-color: #b37400;
+  transform: scale(1.08);
+}
+
+.btn-fl-save {
+  background-color: #005599;
+  color: #00d0ff;
+  border: 2px solid #00d0ff;
+}
+.btn-fl-save:hover {
+  background-color: #0077cc;
+  transform: scale(1.08);
+}
+
+.btn-fl-folder {
+  background-color: #008833;
+  color: #00ff66;
+  border: 2px solid #00ff66;
+}
+.btn-fl-folder:hover {
+  background-color: #00aa44;
+  transform: scale(1.08);
+}
+
+/* 4. Estructura de Modales Oscuros */
+.modal-dark .modal-content {
+  background-color: #1e2227;
+  color: #d7dae0;
+  border: 1px solid #00ff66;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.modal-dark .modal-header, .modal-dark .modal-footer {
+  border-color: #282c34;
+}
+
+/* 5. Pestañas Horizontales dentro del Modal */
+#navTabsTiposContainer .nav-link {
+  color: #abb2bf;
+  background-color: #181a1f;
+  border: 1px solid #282c34;
+  border-bottom: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#navTabsTiposContainer .nav-link:hover {
+  background-color: #282c34;
+  color: #00ff66;
+  border-color: #3e4451;
+}
+#navTabsTiposContainer .nav-link.active {
+  background-color: #282c34;
+  color: #00ff66;
+  border-color: #00ff66 #00ff66 #282c34;
+  border-top: 2px solid #00ff66;
+}
+
+/* 6. Tarjeta de Modelo PMT */
+.card-tipo53 {
+  background-color: #282c34;
+  border: 1px solid #3e4451;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  transition: all 0.2s ease;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.card-tipo53:hover {
+  background-color: #21252b;
+  border-color: #00ff66;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 255, 102, 0.2);
+}
+
+/* 7. Información y Preview a 5 Líneas */
+.card-tipo53 .card-info {
+  flex: 1;
+  margin-right: 12px;
+  overflow: hidden;
+}
+.card-tipo53 .card-title {
+  color: #00ff66;
+  font-weight: bold;
+  font-size: 14px;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-tipo53 .card-preview {
+  color: #abb2bf;
+  font-size: 12px;
+  line-height: 1.4;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 5 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: normal !important;
+  word-break: break-word !important;
+  max-width: 100% !important;
+}
+
+/* 8. Contenedor de Botones de Acción en Tarjeta */
+.card-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* 9. Botón Estrella Toggle en Tarjeta */
+.btn-star-pmt {
+  background-color: #1e2227;
+  border: 1px solid #e5a100;
+  color: #e5a100;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  transition: all 0.2s ease;
+}
+.btn-star-pmt:hover {
+  background-color: #282c34;
+  color: #ffcc00;
+  border-color: #ffcc00;
+  transform: scale(1.1);
+}
+.btn-star-pmt.active {
+  background-color: rgba(255, 204, 0, 0.25);
+  border-color: #ffcc00;
+  color: #ffcc00;
+  box-shadow: 0 0 8px rgba(255, 204, 0, 0.6);
+}
+
+/* 10. Botones Copiar y Eliminar en Tarjeta */
+.btn-copy-pmt {
+  background: rgba(0, 208, 255, 0.15);
+  border: 1px solid #00d0ff;
+  color: #00d0ff;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.btn-copy-pmt:hover {
+  background-color: #00d0ff;
+  color: #111417;
+  transform: scale(1.1);
+}
+
+.btn-delete-tipo53 {
+  background: rgba(255, 77, 77, 0.15);
+  border: 1px solid #ff4d4d;
+  color: #ff4d4d;
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+.btn-delete-tipo53:hover {
+  background-color: #ff4d4d;
+  color: #ffffff;
+  transform: scale(1.1);
+}
+
+/* 11. Botón Estrella de Filtro y Buscador en Cabecera */
+.btn-filter-star {
+  background: #21252b;
+  border: 1px solid #495162;
+  color: #828997;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 15px;
+  transition: all 0.2s ease;
+}
+.btn-filter-star:hover {
+  color: #ffcc00;
+  border-color: #ffcc00;
+}
+.btn-filter-star.active {
+  background: rgba(255, 204, 0, 0.2);
+  border-color: #ffcc00;
+  color: #ffcc00;
+  box-shadow: 0 0 10px rgba(255, 204, 0, 0.4);
+}
+.input-search-pmt {
+  height: 32px;
+  font-size: 13px;
+}
+
+/* 12. Badges de Conteo */
+.badge-pmt {
+  background-color: #008833;
+  color: #fff;
+  font-size: 11px;
+}
+
+/* 13. Controles de Formularios Oscuros */
+.form-dark {
+  background-color: #282c34;
+  border: 1px solid #495162;
+  color: #00ff66;
+}
+.form-dark:focus {
+  background-color: #282c34;
+  border-color: #00ff66;
+  color: #00ff66;
+  box-shadow: 0 0 5px rgba(0, 255, 102, 0.5);
+}
+
+/* 14. Notificaciones Toasts Flotantes */
+.toast-container-bottom {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2050;
+}
+.toast-dark {
+  background-color: #1e2227;
+  color: #00ff66;
+  border: 1px solid #00ff66;
+  box-shadow: 0 0 20px rgba(0, 255, 102, 0.4);
+  min-width: 300px;
+} 

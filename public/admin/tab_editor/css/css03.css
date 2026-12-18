@@ -1,0 +1,155 @@
+/* 1. Envoltorio del Área del Editor */
+.editor-wrapper {
+  display: flex;
+  flex: 1;
+  height: calc(100vh - 36px);
+  width: 100%;
+  background-color: var(--bg-editor);
+  position: relative;
+  overflow: hidden;
+}
+
+/* 2. Columna de Números de Línea */
+.line-numbers {
+  min-width: 65px;
+  padding: 10px 15px 10px 10px;
+  text-align: right;
+  color: var(--line-number-color);
+  font-family: var(--font-editor);
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
+  user-select: none;
+  background-color: var(--bg-editor);
+  border-right: 1px solid rgba(0, 255, 102, 0.15);
+  overflow: hidden;
+  white-space: pre;
+}
+
+/* 3. Fila Individual de Número de Línea */
+.line-numbers span {
+  display: block;
+}
+
+/* 4. Área de Texto del Editor */
+.editor-textarea {
+  flex: 1;
+  height: 100%;
+  background-color: transparent !important;
+  border: none;
+  outline: none;
+  color: var(--text-color) !important;
+  caret-color: #00ff66;
+  font-family: var(--font-editor);
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
+  padding-top: 10px;
+  padding-left: 12px;
+  padding-right: 290px;
+  padding-bottom: 46px;
+  resize: none;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  overflow-y: auto;
+  overflow-x: hidden;
+  text-shadow: 0 0 5px rgba(0, 255, 102, 0.35);
+}
+
+/* 5. Selección de Texto del Editor */
+.editor-textarea::selection {
+  background-color: #005522;
+  color: #00ff66;
+}
+
+/* 6. Barra Lateral Carrusel de Imágenes */
+.sidebar-imgs-carousel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 280px;
+  height: 100%;
+  background-color: #1a1d23;
+  border-left: 1px solid #111417;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 8px 46px 8px;
+  z-index: 20;
+  overflow: hidden;
+}
+
+/* 7. Zona Drop / Paste de Imágenes */
+.btn-paste-img-box {
+  width: 100%;
+  height: 80px;
+  min-height: 80px;
+  background: #21252b;
+  border: 2px dashed #008833;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #828997;
+  margin-bottom: 10px;
+  transition: all 0.2s ease;
+  user-select: none;
+  text-align: center;
+}
+
+/* 8. Estados Hover / Dragover de Zona Paste */
+.btn-paste-img-box.dragover, 
+.btn-paste-img-box:hover, 
+.btn-paste-img-box:focus {
+  border-color: #00ff66;
+  background: #282c34;
+  color: #00ff66;
+  outline: none;
+  box-shadow: 0 0 10px rgba(0, 255, 102, 0.3);
+}
+
+/* 9. Icono de Zona Paste */
+.btn-paste-img-box .paste-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+/* 10. Etiqueta Principal Paste */
+.btn-paste-img-box .paste-label {
+  font-size: 12px;
+  font-weight: bold;
+  margin-top: 3px;
+}
+
+/* 11. Sub-etiqueta Paste */
+.btn-paste-img-box .paste-sublabel {
+  font-size: 10px;
+  opacity: 0.7;
+}
+
+/* 12. Wrapper Horizontal del Carrusel */
+.carousel-horizontal-wrapper {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background-color: #181a1f;
+  border-radius: 8px;
+  border: 1px solid #282c34;
+}
+
+/* 13. Lista de Miniaturas Horizontal */
+.imgs-thumb-list-horizontal {
+  display: flex;
+  flex-direction: row;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-behavior: smooth;
+  padding: 10px 38px;
+  align-items: center;
+}

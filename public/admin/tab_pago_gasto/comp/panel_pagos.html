@@ -1,0 +1,44 @@
+<!-- Panel Derecho: Cronograma de Pagos por Fecha -->
+<section class="panel-column panel-right">
+  <div class="panel-header">
+    <div class="d-flex align-items-center gap-2">
+      <i class="bi bi-calendar2-range-fill text-success"></i>
+      <h6 class="m-0 fw-bold">Historial de Pagos (Inicio - Fin)</h6>
+      <span class="badge badge-counter" id="badgeTotalPagos">0</span>
+    </div>
+    <button class="btn btn-sm btn-action-add" id="btnNuevoPago" title="Registrar nuevo pago">
+      <i class="bi bi-calendar-plus"></i> Registrar Pago
+    </button>
+  </div>
+
+  <!-- Filtros de Fecha y Selección de Gasto -->
+  <div class="panel-filter-bar">
+    <div class="row g-2 align-items-center">
+      <div class="col-md-3">
+        <label class="form-label-xs">Desde (Inicio):</label>
+        <input type="date" class="form-control form-control-sm form-dark" id="filtroFechaInicio">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label-xs">Hasta (Fin):</label>
+        <input type="date" class="form-control form-control-sm form-dark" id="filtroFechaFin">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label-xs">Filtrar por Gasto:</label>
+        <select class="form-select form-select-sm form-dark" id="filtroGastoSelect">
+          <option value="0">-- Todos los gastos --</option>
+        </select>
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-sm btn-outline-info w-100" id="btnLimpiarFiltrosPagos" title="Restablecer filtros">
+          <i class="bi bi-x-circle"></i> Limpiar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-body-scroll" id="listaPagosContainer">
+    <div class="text-center p-4 text-muted">
+      <span class="spinner-border spinner-border-sm me-2"></span>Cargando historial de pagos...
+    </div>
+  </div>
+</section>
