@@ -1,5 +1,5 @@
 // =========================================================================
-// 02. COMPORTAMIENTO VISUAL DEL EDITOR, TOASTS Y NÚMEROS DE LÍNEA
+// 02. COMPORTAMIENTO VISUAL DEL EDITOR, TOASTS, SIDEBAR Y NÚMEROS DE LÍNEA
 // =========================================================================
 
 function showToast(emoji, message) {
@@ -41,10 +41,45 @@ function htmlToPlainText(html) {
   return temp.textContent || temp.innerText || '';
 }
 
+function getResponsiveFontSize() {
+  const w = window.innerWidth;
+  if (w <= 576) return 15;
+  if (w <= 992) return 17;
+  return EDITOR_FONT_SIZE_PX;
+}
+
 function applyFontSize() {
-  document.documentElement.style.setProperty('--editor-font-size', `${EDITOR_FONT_SIZE_PX}px`);
-  const minWidth = Math.max(70, EDITOR_FONT_SIZE_PX * 2.5);
+  const fontSize = getResponsiveFontSize();
+  document.documentElement.style.setProperty('--editor-font-size', `${fontSize}px`);
+  const minWidth = window.innerWidth <= 768
+    ? Math.max(44, fontSize * 2.4)
+    : Math.max(65, fontSize * 2.8);
   lineNumbers.style.minWidth = `${minWidth}px`;
+}
+
+function aplicarEstadoSidebarImgs(ocultar) {
+  if (!editorWrapper) return;
+  editorWrapper.classList.toggle('sidebar-hidden', ocultar);
+
+  if (btnFloatingToggleImgs) {
+    btnFloatingToggleImgs.classList.toggle('active', !ocultar);
+    btnFloatingToggleImgs.title = ocultar
+      ? 'Mostrar barra de imágenes'
+      : 'Ocultar barra de imágenes';
+  }
+
+  setTimeout(updateLineNumbers, 230);
+  updateLineNumbers();
+}
+
+function toggleSidebarImgs() {
+  if (!editorWrapper) return;
+  const ocultar = !editorWrapper.classList.contains('sidebar-hidden');
+  aplicarEstadoSidebarImgs(ocultar);
+}
+
+function inicializarSidebarImgsState() {
+  aplicarEstadoSidebarImgs(true);
 }
 
 function updateLineNumbers() {
@@ -56,9 +91,6 @@ function updateLineNumbers() {
   textMirror.style.lineHeight = style.lineHeight;
   textMirror.style.padding = style.padding;
   textMirror.style.width = `${editor.clientWidth}px`;
-
-  textMirror.textContent = 'M';
-  const singleLineHeight = textMirror.getBoundingClientRect().height;
 
   let numbersFragment = document.createDocumentFragment();
 
@@ -137,10 +169,22 @@ editor.addEventListener('input', () => {
   updateLineNumbers();
 });
 
-window.addEventListener('resize', updateLineNumbers);
+window.addEventListener('resize', () => {
+  applyFontSize();
+  updateLineNumbers();
+});
+
 btnFloatingTop.addEventListener('click', scrollToTop);
 btnFloatingBottom.addEventListener('click', scrollToBottom);
 
 if (btnFloatingCopyContent) {
   btnFloatingCopyContent.addEventListener('click', copiarContenidoTabActivo);
 }
+
+if (btnFloatingToggleImgs) {
+  btnFloatingToggleImgs.addEventListener('click', toggleSidebarImgs);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  inicializarSidebarImgsState();
+});

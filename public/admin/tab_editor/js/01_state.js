@@ -22,12 +22,14 @@ let draggedTabId = null;
 // Elementos del Editor y Pestañas
 const tabsContainer = document.getElementById('tabsContainer');
 const btnAddTab = document.getElementById('btnAddTab');
+const editorWrapper = document.querySelector('.editor-wrapper');
 const editor = document.getElementById('editor');
 const lineNumbers = document.getElementById('lineNumbers');
 const textMirror = document.getElementById('textMirror');
 
 // Botones Flotantes
 const btnFloatingCopyTab = document.getElementById('btnFloatingCopyTab');
+const btnFloatingToggleImgs = document.getElementById('btnFloatingToggleImgs');
 const btnFloatingTop = document.getElementById('btnFloatingTop');
 const btnFloatingBottom = document.getElementById('btnFloatingBottom');
 const btnFloatingCopyContent = document.getElementById('btnFloatingCopyContent');

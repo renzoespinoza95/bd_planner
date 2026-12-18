@@ -1,25 +1,28 @@
 /* 1. Grupo de Botones Flotantes */
 .floating-btn-group {
   position: fixed;
-  bottom: 20px;
-  left: 20px;
+  bottom: 18px;
+  left: 18px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   z-index: 1050;
+  max-height: calc(100vh - 56px);
+  max-height: calc(100dvh - 56px);
 }
 
 /* 2. Botón Flotante Base */
 .floating-btn {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 17px;
   cursor: pointer;
-  transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+  flex-shrink: 0;
+  transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 /* 3. Colores y Estados de Botones Flotantes */
@@ -47,10 +50,29 @@
   box-shadow: 0 0 10px rgba(0, 208, 255, 0.4);
 }
 .icon-sheep {
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1;
   display: inline-block;
   user-select: none;
+}
+
+/* Botón Toggle Barra de Imágenes */
+.btn-fl-imgs {
+  background-color: #1e2227;
+  color: #828997;
+  border: 2px solid #5c6370;
+}
+.btn-fl-imgs:hover {
+  background-color: #282c34;
+  color: #ffab40;
+  border-color: #ffab40;
+  transform: scale(1.08);
+}
+.btn-fl-imgs.active {
+  background-color: #3e2723;
+  color: #ffab40;
+  border-color: #ffab40;
+  box-shadow: 0 0 12px rgba(255, 171, 64, 0.4);
 }
 
 .btn-fl-nav {
@@ -157,6 +179,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 8px;
 }
 .card-tipo53:hover {
   background-color: #21252b;
@@ -168,7 +191,7 @@
 /* 7. Información y Preview a 5 Líneas */
 .card-tipo53 .card-info {
   flex: 1;
-  margin-right: 12px;
+  min-width: 0;
   overflow: hidden;
 }
 .card-tipo53 .card-title {
@@ -179,6 +202,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 .card-tipo53 .card-preview {
   color: #abb2bf;
@@ -198,7 +222,7 @@
 .card-actions-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -324,15 +348,46 @@
 /* 14. Notificaciones Toasts Flotantes */
 .toast-container-bottom {
   position: fixed;
-  bottom: 24px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 2050;
+  max-width: calc(100vw - 24px);
 }
 .toast-dark {
   background-color: #1e2227;
   color: #00ff66;
   border: 1px solid #00ff66;
   box-shadow: 0 0 20px rgba(0, 255, 102, 0.4);
-  min-width: 300px;
-} 
+  min-width: 280px;
+  max-width: 100%;
+}
+
+/* 15. Responsive Botones Flotantes y Modales en Móvil / Pantalla Baja */
+@media (max-width: 768px), (max-height: 540px) {
+  .floating-btn-group {
+    bottom: 10px;
+    left: 10px;
+    gap: 6px;
+  }
+  .floating-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 15px;
+  }
+  .icon-sheep {
+    font-size: 16px;
+  }
+  .card-tipo53 {
+    flex-direction: column;
+  }
+  .card-actions-group {
+    width: 100%;
+    justify-content: flex-end;
+    margin-top: 6px;
+  }
+  .toast-dark {
+    min-width: 220px;
+    font-size: 13px;
+  }
+}
