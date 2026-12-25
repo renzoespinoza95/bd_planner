@@ -31,10 +31,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     },
     mounted() {
+      if (this.$refs.lightboxOverlay && this.$refs.lightboxOverlay.parentNode !== document.body) {
+        document.body.appendChild(this.$refs.lightboxOverlay);
+      }
       window.addEventListener('paste', this.onWindowPaste);
       window.addEventListener('keydown', this.onVisorKeydown);
     },
     beforeDestroy() {
+      if (this.$refs.lightboxOverlay && this.$refs.lightboxOverlay.parentNode === document.body) {
+        document.body.removeChild(this.$refs.lightboxOverlay);
+      }
       window.removeEventListener('paste', this.onWindowPaste);
       window.removeEventListener('keydown', this.onVisorKeydown);
     },

@@ -133,8 +133,12 @@
 /* 8. Visor Lightbox de Imagen Completa */
 .img-lightbox-overlay {
   position: fixed;
-  inset: 0;
-  background-color: rgba(12, 14, 18, 0.94);
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background-color: rgba(12, 14, 18, 0.95);
   z-index: 3000;
   display: flex;
   align-items: center;
@@ -194,20 +198,19 @@
 .img-lightbox-stage {
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 60px 84px 24px 84px;
+  padding: 58px 80px 20px 80px;
 }
 
 .img-lightbox-full {
-  max-width: 100%;
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   border-radius: 6px;
-  border: 1px solid #333842;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.85);
-  background-color: #16181d;
+  background-color: transparent;
 }
 
 .btn-lightbox-arrow {
